@@ -3,8 +3,8 @@
 --
 -- A UI client of the service snapshot, laid out like the HeyMelody device
 -- page: product render, L/R battery, three round listening-mode buttons, the
--- current ANC/transparency level, device management, game mode, prompt
--- volume and "find my earbuds". Every action is a command published on
+-- current ANC level, device management, game mode, prompt volume and
+-- "find my earbuds". Every action is a command published on
 -- `encobuds.cmd`; the service owns Bluetooth and the EncoBuds process.
 
 local PRODUCT_NAMES = {
@@ -37,11 +37,6 @@ local ANC_LEVELS = {
   { key = "deep", label = "mode.short.deep", id = 4 },
   { key = "mid", label = "mode.short.mid", id = 5 },
   { key = "light", label = "mode.short.light", id = 6 },
-}
-
-local TRANS_LEVELS = {
-  { key = "trans", label = "mode.short.trans", id = 8 },
-  { key = "adaptive", label = "mode.short.adaptive", id = 9 },
 }
 
 local snapshot = nil
@@ -109,11 +104,6 @@ local function family(mode)
     return "trans"
   end
   return "anc"
-end
-
-local function modeLabel(mode)
-  local key = mode ~= nil and MODE_LABEL_KEY[mode] or nil
-  return key and tr(key) or "?"
 end
 
 local function levelLabel(mode)
@@ -312,26 +302,16 @@ local function modeButtons(st)
   return ui.row({ gap = 6, align = "start" }, cells)
 end
 
+-- ANC is the only family with selectable levels. Off and transparency are
+-- complete modes of their own, so they get no detail row or chips.
 local function detailCard(st)
-  local current = family(st.mode)
-  local title
-  local options
-  if current == "anc" then
-    title = tr("mode.anc")
-    options = ANC_LEVELS
-  elseif current == "trans" then
-    title = tr("mode.trans")
-    options = TRANS_LEVELS
-  else
-    title = tr("mode.anc")
-    options = {}
+  if family(st.mode) ~= "anc" then
+    return nil
   end
 
   local chips = {}
-  for _, level in ipairs(options) do
-    local selected = st.mode == level.id
-      or (level.id == 7 and st.mode == 1)
-      or (level.id == 8 and st.mode == 2)
+  for _, level in ipairs(ANC_LEVELS) do
+    local selected = st.mode == level.id or (level.id == 7 and st.mode == 1)
     table.insert(chips, ui.button({
       key = "level-" .. level.key,
       text = tr(level.label),
@@ -346,17 +326,13 @@ local function detailCard(st)
     }))
   end
 
-  local children = {
+  return ui.column({ gap = 6, padding = 8, radius = 12, fill = "surface_container/0.5" }, {
     ui.row({ justify = "space_between", align = "center" }, {
-      ui.label({ text = title, fontSize = 13, fontWeight = "bold" }),
+      ui.label({ text = tr("mode.anc"), fontSize = 13, fontWeight = "bold" }),
       ui.label({ text = levelLabel(st.mode), fontSize = 11, color = "on_surface/0.6" }),
     }),
-  }
-  if #chips > 0 then
-    table.insert(children, ui.row({ gap = 6 }, chips))
-  end
-
-  return ui.column({ gap = 6, padding = 8, radius = 12, fill = "surface_container/0.5" }, children)
+    ui.row({ gap = 6 }, chips),
+  })
 end
 
 local function sectionLabel(text, extra)
@@ -620,7 +596,10 @@ render = function()
       table.insert(children, image)
     end
     table.insert(children, modeButtons(st))
-    table.insert(children, detailCard(st))
+    local levels = detailCard(st)
+    if levels ~= nil then
+      table.insert(children, levels)
+    end
     if noctalia.getConfig("show_devices") ~= false then
       table.insert(children, devicesSection(st))
     end

@@ -26,7 +26,7 @@ battery. Left click opens the panel, right click cycles the listening mode, and
 scrolling cycles once per gesture when enabled.
 
 `panel` is laid out like the HeyMelody device page: product render, L/R/case
-battery, listening-mode buttons, ANC/transparency level chips, remembered
+battery, listening-mode buttons, ANC level chips, remembered
 devices, game mode, prompt volume and find-my-earbuds.
 
 Open the panel from a keybind or terminal:
@@ -57,7 +57,7 @@ Add the **EncoBuds** bar widget in **Settings → Bar → Widgets**.
 Inside the panel:
 
 - Pick a listening mode with the three large buttons.
-- Pick a specific ANC or transparency level with the chips below them.
+- Pick a specific ANC level with the chips below the mode buttons.
 - Connect or disconnect a remembered device in **Device management**.
 - Toggle **Game mode**, change **Prompt volume**, or ring the earbuds with
   **Find my earbuds**. Ringing stops automatically after 15 seconds.
