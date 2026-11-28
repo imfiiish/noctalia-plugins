@@ -77,14 +77,14 @@
     "scroll": "Scroll or right-click to cycle the listening mode"
   },
   "error": {
-    "command_missing": "The EncoBuds CLI was not found. Install the project or set its path in the plugin settings.",
+    "command_missing": "The EncoBuds CLI could not be started. It ships with the plugin and needs python3 3.10 or newer; set a CLI path in the plugin settings to override it.",
     "timeout": "EncoBuds CLI timed out",
     "failed": "EncoBuds CLI failed"
   },
   "settings": {
     "command": {
       "label": "CLI command",
-      "description": "Path to the encobuds executable. Empty auto-detects ~/.agent/EncoBuds/encobuds, ~/.local/bin/encobuds, PATH, then runs the project launcher with python3."
+      "description": "Path to the encobuds executable. Empty runs the bundled CLI in scripts/ with python3, then falls back to ~/.local/bin/encobuds, /usr/local/bin and PATH."
     },
     "mac": {
       "label": "Earbuds MAC",

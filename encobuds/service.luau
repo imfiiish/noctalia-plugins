@@ -2,7 +2,8 @@
 -- EncoBuds service — the only entry that talks to the earbuds.
 --
 -- Owns the single EncoBuds CLI process and publishes one snapshot for every
--- other entry:
+-- other entry. The CLI ships with the plugin in scripts/ (Python standard
+-- library only), so nothing outside the plugin directory is required:
 --
 --   encobuds --json status
 --
@@ -72,22 +73,10 @@ end
 
 -- ── Executable discovery ─────────────────────────────────────────────────────
 
-local function pythonScript(root, names)
-  if not noctalia.commandExists("python3") then
-    return nil
-  end
-  for _, name in ipairs(names) do
-    local path = root .. "/" .. name
-    if noctalia.fileExists(path) then
-      return { "python3", path }
-    end
-  end
-  return nil
-end
-
--- Returns an argv prefix. The empty setting checks the project checkout first,
--- then user/system installs, then PATH, and finally runs the source with the
--- system Python (the launcher is a plain Python script).
+-- Returns an argv prefix. The CLI ships with the plugin in `scripts/`, so the
+-- default path needs nothing but the system Python; the `command` setting
+-- overrides it, and the remaining checks keep an installed or checkout CLI
+-- working for users who already have one.
 local function commandPrefix()
   local custom = trim(noctalia.getConfig("command") or "")
   if custom ~= "" then
@@ -99,12 +88,16 @@ local function commandPrefix()
     return { expanded }
   end
 
-  local home = noctalia.getenv("HOME") or ""
-  local script = pythonScript(home .. "/.agent/EncoBuds", { "encobuds" })
-  if script ~= nil then
-    return script
+  local dir = noctalia.pluginDir()
+  if dir ~= nil and dir ~= "" and noctalia.commandExists("python3") then
+    local bundled = dir .. "/scripts/encobuds.py"
+    if noctalia.fileExists(bundled) then
+      -- -B: never write __pycache__ into the (often versioned) plugin directory.
+      return { "python3", "-B", bundled }
+    end
   end
 
+  local home = noctalia.getenv("HOME") or ""
   local direct = {
     home .. "/.local/bin/encobuds",
     "/usr/local/bin/encobuds",

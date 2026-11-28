@@ -77,14 +77,14 @@
     "scroll": "在状态栏组件上滚动或右键切换聆听模式"
   },
   "error": {
-    "command_missing": "找不到 EncoBuds 命令行工具：请安装项目，或在插件设置里填写路径。",
+    "command_missing": "无法启动 EncoBuds 命令行工具。它随插件一起提供，需要 python3 3.10 或更新版本；也可以在插件设置里指定其它路径。",
     "timeout": "EncoBuds 命令超时",
     "failed": "EncoBuds 命令执行失败"
   },
   "settings": {
     "command": {
       "label": "命令行工具",
-      "description": "encobuds 可执行文件路径。留空时自动查找 ~/.agent/EncoBuds/encobuds、~/.local/bin/encobuds、PATH 中的命令，最后用系统 Python 运行项目启动脚本。"
+      "description": "encobuds 可执行文件路径。留空时用系统 python3 运行插件自带的 scripts/encobuds.py，找不到时再依次尝试 ~/.local/bin/encobuds、/usr/local/bin 和 PATH。"
     },
     "mac": {
       "label": "耳机 MAC",

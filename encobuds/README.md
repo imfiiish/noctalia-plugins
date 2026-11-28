@@ -4,9 +4,10 @@ Battery, listening mode, game mode, prompt volume, find-my-earbuds and
 dual-device control for OPPO, OnePlus and realme Enco earbuds, directly in the
 Noctalia bar and panel.
 
-The reverse-engineered Bluetooth RFCOMM protocol lives in the EncoBuds CLI
-(`~/.agent/EncoBuds`). This plugin is only a Noctalia front end: it never
-opens an RFCOMM socket itself.
+The reverse-engineered Bluetooth RFCOMM protocol lives in the EncoBuds CLI,
+which ships with this plugin in `scripts/` (Python 3 standard library only).
+This plugin is only a Noctalia front end: the Luau entries never open an RFCOMM
+socket themselves.
 
 ## Plugin
 
@@ -38,12 +39,15 @@ noctalia msg panel-toggle fish/encobuds:panel
 ## Requirements
 
 - `python3` 3.10 or newer, using the distribution Python (the
-  python-build-standalone interpreter lacks `socket.AF_BLUETOOTH`)
-- `bluez-utils` for `bluetoothctl` and the BlueZ RFCOMM stack
+  python-build-standalone interpreter lacks `socket.AF_BLUETOOTH`). The plugin
+  runs the bundled CLI with it, so no separate install is needed.
+- `bluetoothctl` for the device list and connection state
 - Earbuds that are paired and connected in the system Bluetooth settings
 
-The CLI project is expected at `~/.agent/EncoBuds` or installed as
-`encobuds` on `PATH`. Set the **CLI command** plugin setting to override it.
+The CLI lives in `scripts/enco/` and keeps its own config file at
+`~/.config/encobuds/config.json` (`{"mac": "AA:BB:CC:DD:EE:FF"}`). Set the
+**CLI command** plugin setting to run a different `encobuds` instead; otherwise
+the bundled copy is used.
 
 ## Usage
 
@@ -68,7 +72,7 @@ Plugin-level settings are shared by the service, widget and panel:
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
-| `command` | string | empty | Path to the `encobuds` executable. Empty auto-detects the project checkout, user/system installs, then `PATH`. |
+| `command` | string | empty | Path to an `encobuds` executable to use instead of the bundled CLI in `scripts/`. |
 | `mac` | string | empty | Override the earbuds' Bluetooth address. Empty uses the CLI config or the Bluetooth device list. |
 | `channel` | int | `0` | Force an RFCOMM channel. `0` lets the CLI discover it over SDP. |
 | `refresh_seconds` | int | `30` | Seconds between status polls (5–300). |
@@ -106,12 +110,15 @@ levels, shown as 20%–100% in the panel.
 
 ## CLI discovery
 
-With an empty `command` setting, the service tries:
+With an empty `command` setting, the service runs, in order:
 
-1. `~/.agent/EncoBuds/encobuds` with `python3`
+1. `python3 <plugin dir>/scripts/encobuds.py` (the bundled CLI)
 2. `~/.local/bin/encobuds`
 3. `/usr/local/bin/encobuds`
 4. `encobuds` on `PATH`
+
+The bundled copy is the same code as the upstream EncoBuds project, vendored so
+installing the plugin is enough to control the earbuds.
 
 ## State
 
@@ -144,9 +151,7 @@ With an empty `command` setting, the service tries:
 
 ## Install
 
-This directory is part of the local Noctalia plugin source
-`~/.agent/noctalia-plugins`. Enable **EncoBuds** in **Settings → Plugins**, then
-add the widget to a bar:
+Enable **EncoBuds** in **Settings → Plugins**, then add the widget to a bar:
 
 ```toml
 [widget.encobuds]
@@ -154,6 +159,16 @@ type = "fish/encobuds:bar"
 ```
 
 Changes to `.luau` files hot-reload; manifest changes need a config reload.
+
+## Notes
+
+- The service spawns one `python3 scripts/encobuds.py` process per status poll
+  (default every 30 s) and one long-lived process while the earbuds ring.
+- `find on` holds the RFCOMM link open and writes a `find.stop` file into the
+  plugin data directory so the service can end it early.
+- The CLI reads `~/.config/encobuds/config.json` and, when the MAC is not
+  configured, lists paired Bluetooth devices through `bluetoothctl`.
+- No network access: everything goes over local Bluetooth sockets.
 
 ## Assets
 
