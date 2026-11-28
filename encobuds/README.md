@@ -45,9 +45,9 @@ noctalia msg panel-toggle fish/encobuds:panel
 - Earbuds that are paired and connected in the system Bluetooth settings
 
 The CLI lives in `scripts/enco/` and keeps its own config file at
-`~/.config/encobuds/config.json` (`{"mac": "AA:BB:CC:DD:EE:FF"}`). Set the
-**CLI command** plugin setting to run a different `encobuds` instead; otherwise
-the bundled copy is used.
+`~/.config/encobuds/config.json` (`{"mac": "AA:BB:CC:DD:EE:FF"}`). When that
+file has no address, the CLI reads the paired device list from `bluetoothctl`
+and discovers the RFCOMM channel over SDP.
 
 ## Usage
 
@@ -68,19 +68,11 @@ Inside the panel:
 
 ## Settings
 
-Plugin-level settings are shared by the service, widget and panel:
-
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
-| `command` | string | empty | Path to an `encobuds` executable to use instead of the bundled CLI in `scripts/`. |
-| `mac` | string | empty | Override the earbuds' Bluetooth address. Empty uses the CLI config or the Bluetooth device list. |
-| `channel` | int | `0` | Force an RFCOMM channel. `0` lets the CLI discover it over SDP. |
-| `refresh_seconds` | int | `30` | Seconds between status polls (5–300). |
-| `show_devices` | bool | `true` | Show the device-management section in the panel. |
-| `device_name` | string | empty | Panel title override. Empty uses the detected model. |
 | `show_product_image` | bool | `true` | Show the Enco Air5 Pro render in the panel. |
 
-Widget-level settings:
+The bar widget has its own settings, set per widget instance:
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
@@ -108,17 +100,10 @@ noctalia msg plugin fish/encobuds:service all disconnect Fone
 `game` and `find` accept `on` or `off`. `volume` uses the earbuds' 2–10
 levels, shown as 20%–100% in the panel.
 
-## CLI discovery
+## Status polling
 
-With an empty `command` setting, the service runs, in order:
-
-1. `python3 <plugin dir>/scripts/encobuds.py` (the bundled CLI)
-2. `~/.local/bin/encobuds`
-3. `/usr/local/bin/encobuds`
-4. `encobuds` on `PATH`
-
-The bundled copy is the same code as the upstream EncoBuds project, vendored so
-installing the plugin is enough to control the earbuds.
+The service polls `scripts/encobuds.py --json status` every 30 seconds, and
+once per second while the earbuds are ringing.
 
 ## State
 
@@ -163,7 +148,7 @@ Changes to `.luau` files hot-reload; manifest changes need a config reload.
 ## Notes
 
 - The service spawns one `python3 scripts/encobuds.py` process per status poll
-  (default every 30 s) and one long-lived process while the earbuds ring.
+  (every 30 s) and one long-lived process while the earbuds ring.
 - `find on` holds the RFCOMM link open and writes a `find.stop` file into the
   plugin data directory so the service can end it early.
 - The CLI reads `~/.config/encobuds/config.json` and, when the MAC is not

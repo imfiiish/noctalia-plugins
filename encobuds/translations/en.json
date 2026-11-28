@@ -77,31 +77,11 @@
     "scroll": "Scroll or right-click to cycle the listening mode"
   },
   "error": {
-    "command_missing": "The EncoBuds CLI could not be started. It ships with the plugin and needs python3 3.10 or newer; set a CLI path in the plugin settings to override it.",
+    "command_missing": "The EncoBuds CLI could not be started. It ships with the plugin and needs python3 3.10 or newer on PATH.",
     "timeout": "EncoBuds CLI timed out",
     "failed": "EncoBuds CLI failed"
   },
   "settings": {
-    "command": {
-      "label": "CLI command",
-      "description": "Path to the encobuds executable. Empty runs the bundled CLI in scripts/ with python3, then falls back to ~/.local/bin/encobuds, /usr/local/bin and PATH."
-    },
-    "mac": {
-      "label": "Earbuds MAC",
-      "description": "Override the address the CLI uses. Empty reads ~/.config/encobuds/config.json, then the Bluetooth device list."
-    },
-    "channel": {
-      "label": "RFCOMM channel",
-      "description": "Force a control channel. 0 lets the CLI discover it over SDP."
-    },
-    "refresh": {
-      "label": "Refresh interval",
-      "description": "Seconds between status polls while the plugin is loaded."
-    },
-    "show_devices": {
-      "label": "Show devices in panel",
-      "description": "List the earbuds' remembered devices with connect/disconnect buttons."
-    },
     "show_mode": {
       "label": "Show mode",
       "description": "Show the listening mode next to the bar glyph."
@@ -117,10 +97,6 @@
     "scroll_cycle": {
       "label": "Scroll to cycle",
       "description": "Scroll over the bar widget to cycle off → smart ANC → transparency."
-    },
-    "device_name": {
-      "label": "Display name",
-      "description": "Name shown at the top of the panel. Empty uses the detected model (e.g. OPPO Enco Air5 Pro)."
     },
     "show_product_image": {
       "label": "Show product image",

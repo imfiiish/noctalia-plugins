@@ -45,10 +45,6 @@ local function tr(key, subst)
   return noctalia.tr(key, subst)
 end
 
-local function trim(text)
-  return noctalia.string.trim(text or "")
-end
-
 local function decode(encoded)
   if encoded == nil then
     return nil
@@ -110,10 +106,6 @@ local function levelLabel(mode)
 end
 
 local function deviceName(st)
-  local custom = trim(noctalia.getConfig("device_name") or "")
-  if custom ~= "" then
-    return custom
-  end
   local product = st and st.product
   if product ~= nil and PRODUCT_NAMES[product] ~= nil then
     return PRODUCT_NAMES[product]
@@ -606,9 +598,7 @@ render = function()
     if levels ~= nil then
       table.insert(children, levels)
     end
-    if noctalia.getConfig("show_devices") ~= false then
-      table.insert(children, devicesSection(st))
-    end
+    table.insert(children, devicesSection(st))
     table.insert(children, gamingSection(st))
     table.insert(children, volumeSection(st))
     table.insert(children, findSection(st))

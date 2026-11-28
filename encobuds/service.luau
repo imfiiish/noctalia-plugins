@@ -5,7 +5,7 @@
 -- other entry. The CLI ships with the plugin in scripts/ (Python standard
 -- library only), so nothing outside the plugin directory is required:
 --
---   encobuds --json status
+--   scripts/encobuds.py --json status
 --
 -- The bar widget and panel never spawn processes; they watch `encobuds.state`
 -- and publish JSON commands on `encobuds.cmd`.
@@ -13,6 +13,8 @@
 -- State channels:
 --   encobuds.state  (service -> entries) snapshot + phase/busy/error
 --   encobuds.cmd    (entries -> service) { n, action, ... }
+
+local REFRESH_MS = 30000
 
 local MODE_KEYS = {
   off = "off", close = "off",
@@ -71,69 +73,22 @@ local function setError(message)
   publish()
 end
 
--- ── Executable discovery ─────────────────────────────────────────────────────
+-- ── CLI location ────────────────────────────────────────────────────────────
 
--- Returns an argv prefix. The CLI ships with the plugin in `scripts/`, so the
--- default path needs nothing but the system Python; the `command` setting
--- overrides it, and the remaining checks keep an installed or checkout CLI
--- working for users who already have one.
-local function commandPrefix()
-  local custom = trim(noctalia.getConfig("command") or "")
-  if custom ~= "" then
-    local expanded = noctalia.expandPath(custom)
-    if noctalia.commandExists(custom) then
-      return { custom }
-    end
-    -- Let runAsync report the failure with a useful error instead of hiding it.
-    return { expanded }
-  end
-
-  local dir = noctalia.pluginDir()
-  if dir ~= nil and dir ~= "" and noctalia.commandExists("python3") then
-    local bundled = dir .. "/scripts/encobuds.py"
-    if noctalia.fileExists(bundled) then
-      -- -B: never write __pycache__ into the (often versioned) plugin directory.
-      return { "python3", "-B", bundled }
-    end
-  end
-
-  local home = noctalia.getenv("HOME") or ""
-  local direct = {
-    home .. "/.local/bin/encobuds",
-    "/usr/local/bin/encobuds",
-  }
-  for _, path in ipairs(direct) do
-    if noctalia.fileExists(path) then
-      return { path }
-    end
-  end
-  if noctalia.commandExists("encobuds") then
-    return { "encobuds" }
-  end
-  return nil
-end
-
+-- The CLI ships with the plugin in `scripts/`, so running it needs nothing
+-- but the system Python.
 local function argvFor(extra)
-  local prefix = commandPrefix()
-  if prefix == nil then
+  local dir = noctalia.pluginDir()
+  if dir == nil or dir == "" or not noctalia.commandExists("python3") then
     return nil
   end
-  local argv = {}
-  for _, value in ipairs(prefix) do
-    table.insert(argv, value)
+  local bundled = dir .. "/scripts/encobuds.py"
+  if not noctalia.fileExists(bundled) then
+    return nil
   end
-  table.insert(argv, "--json")
 
-  local mac = trim(noctalia.getConfig("mac") or "")
-  if mac ~= "" then
-    table.insert(argv, "--mac")
-    table.insert(argv, mac)
-  end
-  local channel = tonumber(noctalia.getConfig("channel")) or 0
-  if channel > 0 then
-    table.insert(argv, "--channel")
-    table.insert(argv, tostring(math.floor(channel)))
-  end
+  -- -B: never write __pycache__ into the (often versioned) plugin directory.
+  local argv = { "python3", "-B", bundled, "--json" }
   for _, value in ipairs(extra or {}) do
     table.insert(argv, tostring(value))
   end
@@ -462,9 +417,8 @@ noctalia.state.watch("encobuds.cmd", function(encoded)
 end)
 
 function update()
-  local seconds = math.clamp(tonumber(noctalia.getConfig("refresh_seconds")) or 30, 5, 300)
   -- While the earbuds are ringing, tick faster so the 15 s auto-stop is prompt.
-  noctalia.setUpdateInterval(state.ringing and 1000 or math.floor(seconds * 1000))
+  noctalia.setUpdateInterval(state.ringing and 1000 or REFRESH_MS)
 
   if state.ringing and ringUntil > 0 and noctalia.nowMs() >= ringUntil then
     stopRing()
@@ -476,8 +430,8 @@ function update()
   end
 end
 
--- Settings changed: keep the runtime, drop stale results and poll with the new
--- command/MAC/channel once any in-flight process finishes.
+-- Settings changed: keep the runtime, drop stale results and poll once any
+-- in-flight process finishes.
 function onConfigChanged()
   if state.ringing or ringProcess then
     state.ringing = false
@@ -485,8 +439,7 @@ function onConfigChanged()
     stopFindProcess()
   end
   generation = generation + 1
-  local seconds = math.clamp(tonumber(noctalia.getConfig("refresh_seconds")) or 30, 5, 300)
-  noctalia.setUpdateInterval(math.floor(seconds * 1000))
+  noctalia.setUpdateInterval(REFRESH_MS)
   state.phase = "loading"
   state.ok = false
   state.error = nil

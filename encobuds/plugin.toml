@@ -21,52 +21,6 @@ dependencies = ["python3", "bluetoothctl"]
 # ── Plugin settings (shared by service, bar widget and panel) ────────────────
 
 [[setting]]
-key = "command"
-type = "string"
-label_key = "settings.command.label"
-description_key = "settings.command.description"
-default = ""
-
-[[setting]]
-key = "mac"
-type = "string"
-label_key = "settings.mac.label"
-description_key = "settings.mac.description"
-default = ""
-
-[[setting]]
-key = "channel"
-type = "int"
-label_key = "settings.channel.label"
-description_key = "settings.channel.description"
-default = 0
-min = 0
-max = 30
-
-[[setting]]
-key = "refresh_seconds"
-type = "int"
-label_key = "settings.refresh.label"
-description_key = "settings.refresh.description"
-default = 30
-min = 5
-max = 300
-
-[[setting]]
-key = "show_devices"
-type = "bool"
-label_key = "settings.show_devices.label"
-description_key = "settings.show_devices.description"
-default = true
-
-[[setting]]
-key = "device_name"
-type = "string"
-label_key = "settings.device_name.label"
-description_key = "settings.device_name.description"
-default = ""
-
-[[setting]]
 key = "show_product_image"
 type = "bool"
 label_key = "settings.show_product_image.label"

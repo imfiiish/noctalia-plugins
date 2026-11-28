@@ -77,31 +77,11 @@
     "scroll": "在状态栏组件上滚动或右键切换聆听模式"
   },
   "error": {
-    "command_missing": "无法启动 EncoBuds 命令行工具。它随插件一起提供，需要 python3 3.10 或更新版本；也可以在插件设置里指定其它路径。",
+    "command_missing": "无法启动 EncoBuds 命令行工具：插件自带该工具，需要 PATH 中有 python3 3.10 或更新版本。",
     "timeout": "EncoBuds 命令超时",
     "failed": "EncoBuds 命令执行失败"
   },
   "settings": {
-    "command": {
-      "label": "命令行工具",
-      "description": "encobuds 可执行文件路径。留空时用系统 python3 运行插件自带的 scripts/encobuds.py，找不到时再依次尝试 ~/.local/bin/encobuds、/usr/local/bin 和 PATH。"
-    },
-    "mac": {
-      "label": "耳机 MAC",
-      "description": "覆盖命令行工具使用的地址。留空则读取 ~/.config/encobuds/config.json 或蓝牙设备列表。"
-    },
-    "channel": {
-      "label": "RFCOMM 通道",
-      "description": "强制控制通道。0 表示让命令行工具通过 SDP 自动发现。"
-    },
-    "refresh": {
-      "label": "刷新间隔",
-      "description": "插件加载期间每隔多少秒查询一次状态。"
-    },
-    "show_devices": {
-      "label": "面板显示设备",
-      "description": "列出耳机记住的设备，并提供连接/断开按钮。"
-    },
     "show_mode": {
       "label": "显示模式",
       "description": "在状态栏图标旁显示聆听模式。"
@@ -117,10 +97,6 @@
     "scroll_cycle": {
       "label": "滚动切换",
       "description": "在状态栏组件上滚动滚轮，按 关闭 → 智能降噪 → 通透 循环。"
-    },
-    "device_name": {
-      "label": "显示名称",
-      "description": "面板顶部显示的名称。留空时使用识别出的型号（例如 OPPO Enco Air5 Pro）。"
     },
     "show_product_image": {
       "label": "显示产品图",
