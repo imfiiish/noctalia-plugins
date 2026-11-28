@@ -52,13 +52,6 @@ min = 5
 max = 300
 
 [[setting]]
-key = "notify_actions"
-type = "bool"
-label_key = "settings.notify.label"
-description_key = "settings.notify.description"
-default = true
-
-[[setting]]
 key = "show_devices"
 type = "bool"
 label_key = "settings.show_devices.label"

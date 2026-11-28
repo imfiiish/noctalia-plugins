@@ -13,19 +13,6 @@
 --   encobuds.state  (service -> entries) snapshot + phase/busy/error
 --   encobuds.cmd    (entries -> service) { n, action, ... }
 
-local MODE_LABEL_KEY = {
-  [0] = "mode.off",
-  [1] = "mode.anc",
-  [2] = "mode.trans",
-  [3] = "mode.off",
-  [4] = "mode.deep",
-  [5] = "mode.mid",
-  [6] = "mode.light",
-  [7] = "mode.smart",
-  [8] = "mode.trans",
-  [9] = "mode.trans",
-}
-
 local MODE_KEYS = {
   off = "off", close = "off",
   anc = "anc", nc = "anc",
@@ -73,16 +60,7 @@ local function publish()
   noctalia.state.set("encobuds.state", noctalia.json.encode(state))
 end
 
-local function notify(text)
-  if noctalia.getConfig("notify_actions") ~= false then
-    noctalia.notify(tr("title"), text)
-  end
-end
 
-local function modeLabel(index)
-  local key = index ~= nil and MODE_LABEL_KEY[index] or nil
-  return key and tr(key) or "?"
-end
 
 local function setError(message)
   state.phase = "error"
@@ -281,7 +259,7 @@ local function stopFindProcess()
   noctalia.writeFile(findStopPath(), "1")
 end
 
-local function stopRing(user)
+local function stopRing()
   local was = state.ringing or ringProcess
   state.ringing = false
   ringUntil = 0
@@ -289,9 +267,6 @@ local function stopRing(user)
     stopFindProcess()
   end
   publish()
-  if user and was then
-    notify(tr("notify.find_off"))
-  end
 end
 
 local function startRing()
@@ -349,9 +324,7 @@ local function startRing()
     state.busy = nil
     ringUntil = 0
     setError(tr("error.failed"))
-    return
   end
-  notify(tr("notify.find_on"))
 end
 
 -- Applies a mutating command's own JSON, then refreshes the full snapshot.
@@ -368,7 +341,6 @@ local function perform(action, extra, onSuccess)
     local data = decode(result)
     if result.exitCode ~= 0 or data == nil or data.ok == false then
       applyError(result)
-      noctalia.notifyError(tr("title"), state.error or tr("error.failed"))
       publish()
       return
     end
@@ -422,30 +394,16 @@ end
 
 -- ── Commands from the UI ─────────────────────────────────────────────────────
 
-local QUIET_LEVELS = {
-  smart = true,
-  deep = true,
-  mid = true,
-  light = true,
-}
-
 local function setMode(key)
   key = MODE_KEYS[string.lower(trim(key or ""))]
   if key == nil then
     return
   end
-  perform("mode", { key }, function(data)
-    -- The ANC level chips are a detail control, not a mode switch worth a toast.
-    if not QUIET_LEVELS[key] then
-      notify(tr("notify.mode", { mode = modeLabel(data.mode) }))
-    end
-  end)
+  perform("mode", { key }, nil)
 end
 
 local function cycleMode()
-  perform("mode", { "cycle" }, function(data)
-    notify(tr("notify.mode", { mode = modeLabel(data.mode) }))
-  end)
+  perform("mode", { "cycle" }, nil)
 end
 
 local function setGame(value)
@@ -453,9 +411,7 @@ local function setGame(value)
   if value ~= "on" and value ~= "off" then
     return
   end
-  perform("game", { "game", value }, function(data)
-    notify(data.game and tr("notify.game_on") or tr("notify.game_off"))
-  end)
+  perform("game", { "game", value }, nil)
 end
 
 local function setFind(value)
@@ -463,7 +419,7 @@ local function setFind(value)
   if value == "on" then
     startRing()
   elseif value == "off" then
-    stopRing(true)
+    stopRing()
   end
 end
 
@@ -476,28 +432,13 @@ local function setVolume(value)
   perform("volume", { "volume", tostring(level) }, nil)
 end
 
-local function deviceName(mac)
-  for _, device in ipairs(state.devices) do
-    if device.mac == mac and device.name ~= nil then
-      return tostring(device.name)
-    end
-  end
-  return mac
-end
-
 local function setDevice(verb, target)
   verb = string.lower(trim(verb or ""))
   target = trim(target or "")
   if (verb ~= "connect" and verb ~= "disconnect") or target == "" or #target > 120 then
     return
   end
-  local name = deviceName(target)
-  perform("device", { verb, target }, function(data)
-    notify(tr("notify.device", {
-      name = name,
-      state = data.ok and tr("notify.device_ok") or tr("notify.device_failed"),
-    }))
-  end)
+  perform("device", { verb, target }, nil)
 end
 
 local function runCommand(cmd)
@@ -545,7 +486,7 @@ function update()
   noctalia.setUpdateInterval(state.ringing and 1000 or math.floor(seconds * 1000))
 
   if state.ringing and ringUntil > 0 and noctalia.nowMs() >= ringUntil then
-    stopRing(false)
+    stopRing()
     return
   end
 

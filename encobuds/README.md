@@ -72,7 +72,6 @@ Plugin-level settings are shared by the service, widget and panel:
 | `mac` | string | empty | Override the earbuds' Bluetooth address. Empty uses the CLI config or the Bluetooth device list. |
 | `channel` | int | `0` | Force an RFCOMM channel. `0` lets the CLI discover it over SDP. |
 | `refresh_seconds` | int | `30` | Seconds between status polls (5–300). |
-| `notify_actions` | bool | `true` | Show a notification after switching the main mode, game mode, find or a device. ANC level chips and prompt volume stay silent. |
 | `show_devices` | bool | `true` | Show the device-management section in the panel. |
 | `device_name` | string | empty | Panel title override. Empty uses the detected model. |
 | `show_product_image` | bool | `true` | Show the Enco Air5 Pro render in the panel. |

@@ -77,17 +77,6 @@
     "hint": "Hint",
     "scroll": "Scroll or right-click to cycle the listening mode"
   },
-  "notify": {
-    "mode": "Listening mode: {mode}",
-    "game_on": "Game mode on",
-    "game_off": "Game mode off",
-    "find_on": "Earbuds are ringing",
-    "find_off": "Ringing stopped",
-    "volume": "Prompt volume: {level}",
-    "device": "{name}: {state}",
-    "device_ok": "done",
-    "device_failed": "failed"
-  },
   "error": {
     "command_missing": "The EncoBuds CLI was not found. Install the project or set its path in the plugin settings.",
     "timeout": "EncoBuds CLI timed out",
@@ -109,10 +98,6 @@
     "refresh": {
       "label": "Refresh interval",
       "description": "Seconds between status polls while the plugin is loaded."
-    },
-    "notify": {
-      "label": "Notify on actions",
-      "description": "Show a notification after switching the main listening mode, game mode, find or a device."
     },
     "show_devices": {
       "label": "Show devices in panel",

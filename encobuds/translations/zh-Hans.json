@@ -77,17 +77,6 @@
     "hint": "提示",
     "scroll": "在状态栏组件上滚动或右键切换聆听模式"
   },
-  "notify": {
-    "mode": "聆听模式：{mode}",
-    "game_on": "游戏模式已开启",
-    "game_off": "游戏模式已关闭",
-    "find_on": "耳机正在响铃",
-    "find_off": "已停止响铃",
-    "volume": "提示音音量：{level}",
-    "device": "{name}：{state}",
-    "device_ok": "成功",
-    "device_failed": "失败"
-  },
   "error": {
     "command_missing": "找不到 EncoBuds 命令行工具：请安装项目，或在插件设置里填写路径。",
     "timeout": "EncoBuds 命令超时",
@@ -109,10 +98,6 @@
     "refresh": {
       "label": "刷新间隔",
       "description": "插件加载期间每隔多少秒查询一次状态。"
-    },
-    "notify": {
-      "label": "操作后通知",
-      "description": "切换主聆听模式、游戏模式、响铃或设备后显示通知。"
     },
     "show_devices": {
       "label": "面板显示设备",
