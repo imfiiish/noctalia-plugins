@@ -181,9 +181,6 @@ local function header(st)
 
   if online() then
     table.insert(info, batteryRow(st))
-    if busy() then
-      table.insert(info, ui.label({ text = tr("panel.busy"), fontSize = 9, color = "tertiary" }))
-    end
   else
     local subtitle
     if st == nil or st.phase == "loading" then

@@ -57,7 +57,6 @@
     "connected": "已连接",
     "playing": "播放中",
     "not_connected": "未连接",
-    "busy": "正在执行…",
     "offline_hint": "先在系统蓝牙里连接耳机，插件会自动重试。",
     "auto": "自动",
     "standard": "标准",

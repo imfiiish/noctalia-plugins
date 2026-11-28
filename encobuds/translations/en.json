@@ -57,7 +57,6 @@
     "connected": "Connected",
     "playing": "Playing",
     "not_connected": "Not connected",
-    "busy": "Working…",
     "offline_hint": "Connect the earbuds in the system Bluetooth settings; the plugin retries automatically.",
     "auto": "Auto",
     "standard": "Standard",
