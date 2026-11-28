@@ -84,11 +84,11 @@
   "settings": {
     "command": {
       "label": "CLI command",
-      "description": "Path to the enco or encobuds executable. Empty auto-detects ~/.agent/EncoBuds/enco, ~/.local/bin/encobuds, PATH, then runs the project launcher with python3."
+      "description": "Path to the encobuds executable. Empty auto-detects ~/.agent/EncoBuds/encobuds, ~/.local/bin/encobuds, PATH, then runs the project launcher with python3."
     },
     "mac": {
       "label": "Earbuds MAC",
-      "description": "Override the address the CLI uses. Empty reads ~/.config/encobuds/config.json, then ~/.config/enco/config.json, then the Bluetooth device list."
+      "description": "Override the address the CLI uses. Empty reads ~/.config/encobuds/config.json, then the Bluetooth device list."
     },
     "channel": {
       "label": "RFCOMM channel",

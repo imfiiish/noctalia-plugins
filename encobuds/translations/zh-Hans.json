@@ -84,11 +84,11 @@
   "settings": {
     "command": {
       "label": "命令行工具",
-      "description": "enco 或 encobuds 可执行文件路径。留空时自动查找 ~/.agent/EncoBuds/enco、~/.local/bin/encobuds、PATH 中的命令，最后用系统 Python 运行项目启动脚本。"
+      "description": "encobuds 可执行文件路径。留空时自动查找 ~/.agent/EncoBuds/encobuds、~/.local/bin/encobuds、PATH 中的命令，最后用系统 Python 运行项目启动脚本。"
     },
     "mac": {
       "label": "耳机 MAC",
-      "description": "覆盖命令行工具使用的地址。留空依次读取 ~/.config/encobuds/config.json、~/.config/enco/config.json 或蓝牙设备列表。"
+      "description": "覆盖命令行工具使用的地址。留空则读取 ~/.config/encobuds/config.json 或蓝牙设备列表。"
     },
     "channel": {
       "label": "RFCOMM 通道",

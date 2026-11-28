@@ -1,8 +1,8 @@
 # EncoBuds — OPPO / OnePlus / realme Enco earbuds for Noctalia.
 #
 # The Bluetooth protocol lives in the EncoBuds CLI (default:
-# ~/.agent/EncoBuds/enco). This plugin is a thin, event-driven front end: one
-# service polls `enco --json status` and publishes a snapshot, while the bar
+# ~/.agent/EncoBuds/encobuds). This plugin is a thin, event-driven front end:
+# one service polls `encobuds --json status` and publishes a snapshot, while the bar
 # widget and panel render that snapshot and send commands back through
 # noctalia.state. No UI entry touches Bluetooth directly.
 

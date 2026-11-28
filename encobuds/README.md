@@ -17,7 +17,7 @@ opens an RFCOMM socket itself.
 | Panel | `panel` |
 | Service | `service` |
 
-`service` owns the only CLI process. It polls `enco --json status` on the
+`service` owns the only CLI process. It polls `encobuds --json status` on the
 configured interval, publishes one snapshot on `encobuds.state`, and executes
 commands published on `encobuds.cmd`.
 
@@ -42,7 +42,7 @@ noctalia msg panel-toggle fish/encobuds:panel
 - `bluez-utils` for `bluetoothctl` and the BlueZ RFCOMM stack
 - Earbuds that are paired and connected in the system Bluetooth settings
 
-The CLI project is expected at `~/.agent/EncoBuds` or installed as `enco` /
+The CLI project is expected at `~/.agent/EncoBuds` or installed as
 `encobuds` on `PATH`. Set the **CLI command** plugin setting to override it.
 
 ## Usage
@@ -68,7 +68,7 @@ Plugin-level settings are shared by the service, widget and panel:
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
-| `command` | string | empty | Path to the `enco` or `encobuds` executable. Empty auto-detects the project checkout, user/system installs, then `PATH`. |
+| `command` | string | empty | Path to the `encobuds` executable. Empty auto-detects the project checkout, user/system installs, then `PATH`. |
 | `mac` | string | empty | Override the earbuds' Bluetooth address. Empty uses the CLI config or the Bluetooth device list. |
 | `channel` | int | `0` | Force an RFCOMM channel. `0` lets the CLI discover it over SDP. |
 | `refresh_seconds` | int | `30` | Seconds between status polls (5–300). |
@@ -108,11 +108,10 @@ levels, shown as 20%–100% in the panel.
 
 With an empty `command` setting, the service tries:
 
-1. `~/.agent/EncoBuds/encobuds` or `~/.agent/EncoBuds/enco` with `python3`
-2. The legacy checkout `~/.agent/enco-buds` / `~/.agent/earphone`
-3. `~/.local/bin/encobuds`, `~/.local/bin/enco`
-4. `/usr/local/bin/encobuds`, `/usr/local/bin/enco`
-5. `encobuds` or `enco` on `PATH`
+1. `~/.agent/EncoBuds/encobuds` with `python3`
+2. `~/.local/bin/encobuds`
+3. `/usr/local/bin/encobuds`
+4. `encobuds` on `PATH`
 
 ## State
 

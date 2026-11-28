@@ -4,7 +4,7 @@
 -- Owns the single EncoBuds CLI process and publishes one snapshot for every
 -- other entry:
 --
---   enco --json status
+--   encobuds --json status
 --
 -- The bar widget and panel never spawn processes; they watch `encobuds.state`
 -- and publish JSON commands on `encobuds.cmd`.
@@ -100,34 +100,22 @@ local function commandPrefix()
   end
 
   local home = noctalia.getenv("HOME") or ""
-  local names = { "encobuds", "enco" }
-  local roots = {
-    home .. "/.agent/EncoBuds",
-    home .. "/.agent/enco-buds",
-    home .. "/.agent/earphone",
-  }
-  for _, root in ipairs(roots) do
-    local script = pythonScript(root, names)
-    if script ~= nil then
-      return script
-    end
+  local script = pythonScript(home .. "/.agent/EncoBuds", { "encobuds" })
+  if script ~= nil then
+    return script
   end
 
   local direct = {
     home .. "/.local/bin/encobuds",
-    home .. "/.local/bin/enco",
     "/usr/local/bin/encobuds",
-    "/usr/local/bin/enco",
   }
   for _, path in ipairs(direct) do
     if noctalia.fileExists(path) then
       return { path }
     end
   end
-  for _, name in ipairs(names) do
-    if noctalia.commandExists(name) then
-      return { name }
-    end
+  if noctalia.commandExists("encobuds") then
+    return { "encobuds" }
   end
   return nil
 end
