@@ -14,13 +14,11 @@ socket themselves.
 | Field | Value |
 | --- | --- |
 | ID | `fish/encobuds` |
-| Bar widget | `bar` |
-| Panel | `panel` |
-| Service | `service` |
+| Entries | Bar widget: `bar`; panel: `panel`; service: `service` |
 
-`service` owns the only CLI process. It polls `encobuds --json status` on the
-configured interval, publishes one snapshot on `encobuds.state`, and executes
-commands published on `encobuds.cmd`.
+`service` owns the only CLI process. It runs the bundled
+`scripts/encobuds.py` with `python3` every 30 seconds, publishes one snapshot on
+`encobuds.state`, and executes commands published on `encobuds.cmd`.
 
 `bar` shows a mode-dependent glyph, the listening mode and the lowest earbud
 battery. Left click opens the panel, right click cycles the listening mode, and
