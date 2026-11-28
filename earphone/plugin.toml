@@ -64,6 +64,20 @@ label_key = "settings.show_devices.label"
 description_key = "settings.show_devices.description"
 default = true
 
+[[setting]]
+key = "device_name"
+type = "string"
+label_key = "settings.device_name.label"
+description_key = "settings.device_name.description"
+default = ""
+
+[[setting]]
+key = "show_product_image"
+type = "bool"
+label_key = "settings.show_product_image.label"
+description_key = "settings.show_product_image.description"
+default = true
+
 # ── Entries ──────────────────────────────────────────────────────────────────
 
 [[service]]
@@ -105,8 +119,8 @@ entry = "bar.luau"
 [[panel]]
 id = "panel"
 entry = "panel.luau"
-width = 380
-height = 600
+width = 400
+height = 820
 placement = "attached"
 position = "auto"
 open_near_click = true

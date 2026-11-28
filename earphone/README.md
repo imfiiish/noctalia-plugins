@@ -37,7 +37,9 @@ Plugin-level (shared by all entries):
 - `command`, `mac`, `channel`
 - `refresh_seconds` (default 30, min 5)
 - `notify_actions` — toast after a mode/game/volume/find/device change
-- `show_devices` — show the remembered-device section
+- `show_devices` — show the device-management section
+- `device_name` — panel title override (empty = detected model)
+- `show_product_image` — show the Enco Air5 Pro render in the panel
 
 Widget-level:
 
@@ -95,3 +97,9 @@ enabling, or the service reports "enco was not found" in the panel.
 
 `phase` is `loading`, `online`, `offline` (no MAC or Bluetooth not connected)
 or `error` (enco failed / timed out).
+
+## Assets
+
+`assets/enco-air5-pro.png` is the product render from the
+[OPPO Enco Air5 Pro product page](https://www.oppo.com/en/accessories/enco-air5-pro/),
+used only to identify the device in the panel.

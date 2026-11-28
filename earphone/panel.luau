@@ -1,10 +1,17 @@
 --!nonstrict
 -- Enco earbuds panel.
 --
--- A UI client of the service snapshot: battery, one button per listening
--- mode, game-mode toggle, prompt volume, find, and the earbuds' remembered
--- devices (with connect/disconnect). Every action is a command published on
--- `enco.cmd`; the service owns Bluetooth and the process spawning.
+-- A UI client of the service snapshot, laid out like the HeyMelody device
+-- page: product render, L/R battery, three round listening-mode buttons, the
+-- current ANC/transparency level, device management, game mode, prompt
+-- volume and "find my earbuds". Every action is a command published on
+-- `enco.cmd`; the service owns Bluetooth and the enco process.
+
+local PRODUCT_NAMES = {
+  ["06C410"] = "OPPO Enco Air5 Pro",
+}
+
+local PRODUCT_IMAGE = "assets/enco-air5-pro.png"
 
 local MODE_LABEL_KEY = {
   [0] = "mode.off",
@@ -19,18 +26,22 @@ local MODE_LABEL_KEY = {
   [9] = "mode.adaptive",
 }
 
-local MODE_ROWS = {
-  {
-    { key = "off", label = "mode.short.off", id = 3 },
-    { key = "smart", label = "mode.short.smart", id = 7 },
-    { key = "deep", label = "mode.short.deep", id = 4 },
-    { key = "mid", label = "mode.short.mid", id = 5 },
-  },
-  {
-    { key = "light", label = "mode.short.light", id = 6 },
-    { key = "trans", label = "mode.short.trans", id = 8 },
-    { key = "adaptive", label = "mode.short.adaptive", id = 9 },
-  },
+local MODE_BUTTONS = {
+  { key = "anc", glyph = "headphones", label = "mode.anc" },
+  { key = "off", glyph = "headphones-off", label = "mode.off" },
+  { key = "trans", glyph = "ear", label = "mode.trans" },
+}
+
+local ANC_LEVELS = {
+  { key = "smart", label = "mode.short.smart", id = 7 },
+  { key = "deep", label = "mode.short.deep", id = 4 },
+  { key = "mid", label = "mode.short.mid", id = 5 },
+  { key = "light", label = "mode.short.light", id = 6 },
+}
+
+local TRANS_LEVELS = {
+  { key = "trans", label = "mode.short.trans", id = 8 },
+  { key = "adaptive", label = "mode.short.adaptive", id = 9 },
 }
 
 local snapshot = nil
@@ -42,6 +53,10 @@ local lastRefreshSent = 0
 
 local function tr(key, subst)
   return noctalia.tr(key, subst)
+end
+
+local function trim(text)
+  return noctalia.string.trim(text or "")
 end
 
 local function decode(encoded)
@@ -70,9 +85,8 @@ local function busy()
   return snapshot ~= nil and snapshot.busy ~= nil
 end
 
-local function modeLabel(index)
-  local key = index ~= nil and MODE_LABEL_KEY[index] or nil
-  return key and tr(key) or "?"
+local function enabled()
+  return online() and not busy()
 end
 
 local function compact(list)
@@ -87,93 +101,133 @@ end
 
 local render
 
--- ── Sections ─────────────────────────────────────────────────────────────────
+local function family(mode)
+  if mode == 0 or mode == 3 then
+    return "off"
+  end
+  if mode == 2 or mode == 8 or mode == 9 then
+    return "trans"
+  end
+  return "anc"
+end
 
-local function batteryCell(labelKey, glyph, value)
+local function modeLabel(mode)
+  local key = mode ~= nil and MODE_LABEL_KEY[mode] or nil
+  return key and tr(key) or "?"
+end
+
+local function levelLabel(mode)
+  if mode == 1 or mode == 7 then
+    return tr("panel.auto")
+  end
+  local key = mode ~= nil and MODE_LABEL_KEY[mode] or nil
+  return key and tr(key) or "?"
+end
+
+local function deviceName(st)
+  local custom = trim(noctalia.getConfig("device_name") or "")
+  if custom ~= "" then
+    return custom
+  end
+  local product = st and st.product
+  if product ~= nil and PRODUCT_NAMES[product] ~= nil then
+    return PRODUCT_NAMES[product]
+  end
+  return tr("title")
+end
+
+local function batteryGlyph(level)
+  if level == nil then
+    return "battery-off"
+  elseif level >= 88 then
+    return "battery-4"
+  elseif level >= 63 then
+    return "battery-3"
+  elseif level >= 38 then
+    return "battery-2"
+  elseif level >= 13 then
+    return "battery-1"
+  end
+  return "battery"
+end
+
+local function batteryMini(labelKey, value)
   local level = value and value.level or nil
-  local color = "primary"
-  if level ~= nil and level <= 20 then
-    color = "error"
-  elseif level == nil then
-    color = "on_surface/0.4"
-  end
-  local head = {
-    ui.glyph({ name = glyph, size = 15, color = color }),
-    ui.label({
-      text = level ~= nil and (tostring(level) .. "%") or "--",
-      fontSize = 13,
-      fontWeight = "bold",
-      color = level == nil and "on_surface/0.5" or "on_surface",
+  local charging = value ~= nil and value.charging == true
+  local color = charging and "tertiary"
+    or (level ~= nil and level <= 20 and "error" or "on_surface/0.65")
+  return ui.row({ gap = 3, align = "center" }, {
+    ui.glyph({
+      name = charging and "battery-charging" or batteryGlyph(level),
+      size = 13,
+      color = color,
     }),
-  }
-  if value ~= nil and value.charging == true then
-    table.insert(head, ui.glyph({ name = "bolt", size = 12, color = "tertiary" }))
-  end
-  return ui.column({
-    key = "battery-" .. labelKey,
-    gap = 4,
-    padding = 8,
-    radius = 10,
-    fill = "surface_container/0.5",
-    flexGrow = 1,
-  }, compact({
-    ui.row({ gap = 3, align = "center", justify = "center" }, head),
-    level ~= nil and ui.progress({
-      progress = level / 100,
-      fill = color,
-      track = "on_surface/0.12",
-      height = 3,
-      radius = 2,
-    }) or nil,
-    ui.label({ text = tr(labelKey), fontSize = 10, color = "on_surface/0.55" }),
-  }))
+    ui.label({
+      text = tr(labelKey) .. " " .. (level ~= nil and (tostring(level) .. "%") or "--"),
+      fontSize = 10,
+      color = "on_surface/0.65",
+    }),
+  })
 end
 
 local function batteryRow(st)
   local batt = st.battery or {}
-  return ui.row({ gap = 8 }, {
-    batteryCell("battery.left", "ear", batt.left),
-    batteryCell("battery.right", "ear", batt.right),
-    batteryCell("battery.case", "device-airpods-case", batt.case),
+  return ui.row({ gap = 10, align = "center" }, compact({
+    batteryMini("battery.short.left", batt.left),
+    batteryMini("battery.short.right", batt.right),
+    batt.case ~= nil and batteryMini("battery.short.case", batt.case) or nil,
+  }))
+end
+
+local function aboutText(st)
+  if st == nil or not online() then
+    return nil
+  end
+  return tr("panel.about_line", {
+    product = tostring(st.product or "?"),
+    firmware = tostring(st.firmware or "?"),
   })
 end
 
 local function header(st)
-  local subtitle
+  local info = {
+    ui.label({ text = deviceName(st), fontSize = 17, fontWeight = "bold", maxLines = 1 }),
+  }
+
   if online() then
-    subtitle = modeLabel(st.mode)
-  elseif st == nil or st.phase == "loading" then
-    subtitle = tr("status.loading")
-  elseif st.phase == "offline" then
-    subtitle = tr("status.offline")
+    table.insert(info, batteryRow(st))
+    if busy() then
+      table.insert(info, ui.label({ text = tr("panel.busy"), fontSize = 9, color = "tertiary" }))
+    end
   else
-    subtitle = tr("status.error")
+    local subtitle
+    if st == nil or st.phase == "loading" then
+      subtitle = tr("status.loading")
+    elseif st.phase == "offline" then
+      subtitle = tr("status.offline")
+    else
+      subtitle = tr("status.error")
+    end
+    table.insert(info, ui.label({ text = subtitle, fontSize = 10, color = "on_surface/0.55" }))
   end
 
   return ui.row({ gap = 10, align = "center" }, {
-    ui.row({
-      width = 40,
-      height = 40,
-      radius = 12,
+    ui.column({
+      width = 42,
+      height = 42,
+      radius = 13,
       fill = online() and "primary/0.15" or "on_surface/0.08",
       align = "center",
       justify = "center",
+      tooltip = aboutText(st),
     }, {
       ui.glyph({
-        name = online() and "headphones" or "bluetooth-off",
-        size = 20,
+        name = online() and "device-airpods" or "bluetooth-off",
+        size = 21,
         color = online() and "primary" or "on_surface/0.45",
       }),
     }),
-    ui.column({ gap = 2, flexGrow = 1, tooltip = st and st.product or nil }, {
-      ui.label({ text = tr("title"), fontSize = 16, fontWeight = "bold" }),
-      ui.label({
-        text = subtitle,
-        fontSize = 11,
-        color = online() and "primary" or "on_surface/0.6",
-        maxLines = 1,
-      }),
-    }),
+    ui.column({ gap = 5, flexGrow = 1 }, info),
     ui.button({
       glyph = "refresh",
       variant = "ghost",
@@ -196,99 +250,120 @@ local function header(st)
   })
 end
 
-local function modeSection(st)
-  local rows = {}
-  for _, row in ipairs(MODE_ROWS) do
-    local chips = {}
-    for _, mode in ipairs(row) do
-      local selected = st.mode == mode.id
-        or (mode.id == 3 and st.mode == 0)
-        or (mode.id == 7 and st.mode == 1)
-        or (mode.id == 8 and st.mode == 2)
-      table.insert(chips, ui.button({
-        key = "mode-" .. mode.key,
-        text = tr(mode.label),
-        fontSize = 11,
-        variant = selected and "primary" or "outline",
-        controlSize = "sm",
-        flexGrow = 1,
-        enabled = online() and not busy(),
-        onClick = function()
-          send({ action = "set_mode", mode = mode.key })
-        end,
-      }))
-    end
-    table.insert(rows, ui.row({ gap = 6 }, chips))
+local function hero()
+  if noctalia.getConfig("show_product_image") == false then
+    return nil
   end
-  return ui.column({ gap = 6 }, rows)
-end
-
-local function gameRow(st)
-  return ui.row({
-    gap = 10,
-    padding = 10,
-    radius = 10,
-    fill = "surface_container/0.5",
-    align = "center",
-  }, {
-    ui.glyph({
-      name = "device-gamepad-2",
-      size = 18,
-      color = st.game == true and "primary" or "on_surface/0.5",
-    }),
-    ui.column({ gap = 1, flexGrow = 1 }, {
-      ui.label({ text = tr("panel.game"), fontSize = 13, fontWeight = "bold" }),
-      ui.label({ text = tr("panel.game_hint"), fontSize = 10, color = "on_surface/0.55" }),
-    }),
-    ui.toggle({
-      checked = st.game == true,
-      enabled = online() and not busy(),
-      onChange = function(value)
-        send({ action = "game", value = value == "true" and "on" or "off" })
-      end,
+  return ui.column({ align = "center", paddingV = 2 }, {
+    ui.image({
+      path = PRODUCT_IMAGE,
+      width = 132,
+      height = 132,
+      fit = "contain",
+      opacity = online() and 1 or 0.45,
+      tooltip = aboutText(snapshot),
     }),
   })
 end
 
-local function volumeRow(st)
-  local level = volumeDraft or st.volume
-  return ui.column({
-    gap = 4,
-    padding = 10,
-    radius = 10,
-    fill = "surface_container/0.5",
-  }, {
-    ui.row({ justify = "space_between", align = "center" }, {
-      ui.row({ gap = 6, align = "center" }, {
-        ui.glyph({ name = "volume", size = 16, color = "on_surface/0.6" }),
-        ui.label({ text = tr("panel.volume"), fontSize = 13, fontWeight = "bold" }),
+local function modeButtons(st)
+  local current = family(st.mode)
+  local cells = {}
+  for _, item in ipairs(MODE_BUTTONS) do
+    local selected = current == item.key
+    local canAct = enabled()
+    table.insert(cells, ui.column({
+      key = "mode-" .. item.key,
+      flexGrow = 1,
+      gap = 7,
+      align = "center",
+      opacity = canAct and 1 or 0.55,
+      tooltip = tr(item.label),
+      onClick = function()
+        if canAct then
+          send({ action = "set_mode", mode = item.key })
+        end
+      end,
+    }, {
+      ui.column({
+        width = 54,
+        height = 54,
+        radius = 27,
+        fill = selected and "primary" or "on_surface/0.08",
+        align = "center",
+        justify = "center",
+      }, {
+        ui.glyph({
+          name = item.glyph,
+          size = 25,
+          color = selected and "on_primary" or "on_surface/0.7",
+        }),
       }),
       ui.label({
-        text = level ~= nil and tostring(level) or "--",
-        fontSize = 12,
-        fontWeight = "bold",
-        color = "primary",
+        text = tr(item.label),
+        fontSize = 10,
+        fontWeight = selected and "bold" or "medium",
+        color = selected and "primary" or "on_surface/0.65",
+        textAlign = "center",
+        maxLines = 2,
       }),
-    }),
-    ui.slider({
-      min = 1,
-      max = 10,
-      step = 1,
-      value = level or 5,
+    }))
+  end
+  return ui.row({ gap = 6, align = "start" }, cells)
+end
+
+local function detailCard(st)
+  local current = family(st.mode)
+  local title
+  local options
+  if current == "anc" then
+    title = tr("mode.anc")
+    options = ANC_LEVELS
+  elseif current == "trans" then
+    title = tr("mode.trans")
+    options = TRANS_LEVELS
+  else
+    title = tr("mode.anc")
+    options = {}
+  end
+
+  local chips = {}
+  for _, level in ipairs(options) do
+    local selected = st.mode == level.id
+      or (level.id == 7 and st.mode == 1)
+      or (level.id == 8 and st.mode == 2)
+    table.insert(chips, ui.button({
+      key = "level-" .. level.key,
+      text = tr(level.label),
+      fontSize = 10,
+      variant = selected and "primary" or "outline",
       controlSize = "sm",
-      enabled = online() and not busy(),
-      onChange = function(value)
-        volumeDraft = tonumber(value)
-        volumeDragging = true
-        render()
+      flexGrow = 1,
+      enabled = enabled(),
+      onClick = function()
+        send({ action = "set_mode", mode = level.key })
       end,
-      onDragEnd = function(value)
-        volumeDraft = tonumber(value)
-        volumeDragging = false
-        send({ action = "volume", value = volumeDraft })
-      end,
+    }))
+  end
+
+  local children = {
+    ui.row({ justify = "space_between", align = "center" }, {
+      ui.label({ text = title, fontSize = 13, fontWeight = "bold" }),
+      ui.label({ text = levelLabel(st.mode), fontSize = 11, color = "on_surface/0.6" }),
     }),
-  })
+  }
+  if #chips > 0 then
+    table.insert(children, ui.row({ gap = 6 }, chips))
+  end
+
+  return ui.column({ gap = 6, padding = 8, radius = 12, fill = "surface_container/0.5" }, children)
+end
+
+local function sectionLabel(text, extra)
+  return ui.row({ gap = 6, align = "center" }, compact({
+    ui.label({ text = text, fontSize = 11, fontWeight = "bold", color = "on_surface/0.6", flexGrow = 1 }),
+    extra ~= nil and ui.label({ text = extra, fontSize = 10, color = "on_surface/0.4" }) or nil,
+  }))
 end
 
 local function deviceGlyph(kind)
@@ -304,129 +379,216 @@ local function deviceGlyph(kind)
   return "devices"
 end
 
-local function badge(text, color, fill)
-  return ui.row({
-    paddingH = 6,
-    paddingV = 1,
-    radius = 6,
-    fill = fill or "primary/0.15",
-    align = "center",
-  }, {
-    ui.label({ text = text, fontSize = 10, fontWeight = "bold", color = color }),
-  })
+local function deviceStatus(device)
+  if device.current == true then
+    return tr("panel.this_pc"), "primary"
+  elseif device.connected == true and device.playing == true then
+    return tr("panel.playing"), "tertiary"
+  elseif device.connected == true then
+    return tr("panel.connected"), "primary"
+  end
+  return tr("panel.not_connected"), "on_surface/0.5"
 end
 
-local function deviceRow(device, st)
+local function deviceCell(device, st)
   local connected = device.connected == true
   local current = device.current == true
-  local status, statusColor, statusFill
-  if current then
-    status, statusColor, statusFill = tr("panel.this_pc"), "primary", "primary/0.15"
-  elseif connected and device.playing == true then
-    status, statusColor, statusFill = tr("panel.playing"), "tertiary", "tertiary/0.15"
-  elseif connected then
-    status, statusColor, statusFill = tr("panel.connected"), "primary", "primary/0.15"
-  else
-    status, statusColor, statusFill = tr("panel.not_connected"), "on_surface/0.6", "on_surface/0.12"
-  end
-
-  local action
-  if not current then
-    local pending = busy()
-    if connected then
-      action = ui.button({
-        text = tr("panel.disconnect"),
-        variant = "outline",
-        controlSize = "sm",
-        enabled = online() and not pending,
-        onClick = function()
-          send({ action = "device", verb = "disconnect", target = device.mac })
-        end,
-      })
-    else
-      action = ui.button({
-        text = tr("panel.connect"),
-        variant = "secondary",
-        controlSize = "sm",
-        enabled = online() and not pending,
-        onClick = function()
-          send({ action = "device", verb = "connect", target = device.mac })
-        end,
-      })
-    end
-  end
-
-  return ui.row({
+  local status, statusColor = deviceStatus(device)
+  local canAct = enabled() and not current
+  return ui.column({
     key = "device-" .. device.mac,
-    gap = 8,
-    padding = 8,
-    radius = 8,
-    fill = "surface_container_high/0.6",
+    flexGrow = 1,
+    gap = 4,
     align = "center",
-  }, compact({
-    ui.glyph({
-      name = deviceGlyph(device.type),
-      size = 16,
-      color = connected and "on_surface" or "on_surface/0.45",
+    opacity = enabled() and 1 or 0.6,
+    tooltip = tostring(device.mac) .. " · " .. status,
+    onClick = function()
+      if canAct then
+        send({
+          action = "device",
+          verb = connected and "disconnect" or "connect",
+          target = device.mac,
+        })
+      end
+    end,
+  }, {
+    ui.column({
+      width = 46,
+      height = 46,
+      radius = 23,
+      fill = connected and "primary" or "on_surface/0.08",
+      align = "center",
+      justify = "center",
+    }, {
+      ui.glyph({
+        name = deviceGlyph(device.type),
+        size = 21,
+        color = connected and "on_primary" or "on_surface/0.55",
+      }),
     }),
-    ui.column({ gap = 1, flexGrow = 1 }, {
-      ui.label({ text = tostring(device.name), fontSize = 12, fontWeight = "bold", maxLines = 1 }),
-      ui.label({ text = tostring(device.mac), fontSize = 9, color = "on_surface/0.45" }),
+    ui.label({
+      text = tostring(device.name),
+      fontSize = 10,
+      fontWeight = "bold",
+      color = connected and "on_surface" or "on_surface/0.55",
+      maxLines = 1,
+      textAlign = "center",
     }),
-    badge(status, statusColor, statusFill),
-    action,
-  }))
+    ui.label({
+      text = status,
+      fontSize = 9,
+      color = statusColor,
+      maxLines = 1,
+      textAlign = "center",
+    }),
+  })
 end
 
 local function devicesSection(st)
   local devices = st.devices or {}
   local rows = {}
+  local cells = {}
   for _, device in ipairs(devices) do
-    table.insert(rows, deviceRow(device, st))
+    table.insert(cells, deviceCell(device, st))
   end
-  if #rows == 0 then
+  if #cells == 0 then
     table.insert(rows, ui.label({
       text = tr("panel.no_devices"),
       fontSize = 11,
       color = "on_surface/0.55",
     }))
+  else
+    for i = 1, #cells, 3 do
+      local row = {}
+      for j = i, math.min(i + 2, #cells) do
+        table.insert(row, cells[j])
+      end
+      while #row < 3 do
+        table.insert(row, ui.spacer({ flexGrow = 1 }))
+      end
+      table.insert(rows, ui.row({ gap = 8 }, row))
+    end
   end
 
-  return ui.column({ gap = 6 }, {
-    ui.row({ gap = 6, align = "center" }, {
-      ui.label({ text = tr("panel.devices"), fontSize = 11, fontWeight = "bold", color = "on_surface/0.7" }),
-      ui.label({
-        text = `({#devices})`,
-        fontSize = 10,
-        color = "on_surface/0.45",
-        flexGrow = 1,
-      }),
-    }),
-    ui.column({ gap = 6 }, rows),
+  return ui.column({ gap = 5 }, {
+    sectionLabel(tr("panel.device_management"), `({#devices})`),
+    ui.column({ gap = 8, padding = 8, radius = 12, fill = "surface_container/0.5" }, rows),
   })
 end
 
-local function actionsRow(st)
-  return ui.row({ gap = 8 }, {
-    ui.button({
-      text = st.ringing == true and tr("panel.find_stop") or tr("panel.find"),
-      glyph = st.ringing == true and "bell-off" or "bell-ringing",
-      variant = st.ringing == true and "destructive" or "outline",
-      flexGrow = 1,
-      enabled = online() and not busy(),
-      onClick = function()
-        send({ action = "find", value = st.ringing == true and "off" or "on" })
-      end,
+local function gamingSection(st)
+  return ui.column({ gap = 5 }, {
+    sectionLabel(tr("panel.gaming_features")),
+    ui.row({
+      gap = 8,
+      padding = 8,
+      radius = 12,
+      fill = "surface_container/0.5",
+      align = "center",
+    }, {
+      ui.glyph({
+        name = "device-gamepad-2",
+        size = 18,
+        color = st.game == true and "primary" or "on_surface/0.55",
+      }),
+      ui.column({ gap = 1, flexGrow = 1 }, {
+        ui.label({ text = tr("panel.game"), fontSize = 12, fontWeight = "bold" }),
+        ui.label({ text = tr("panel.game_hint"), fontSize = 9, color = "on_surface/0.55" }),
+      }),
+      ui.toggle({
+        checked = st.game == true,
+        enabled = enabled(),
+        onChange = function(value)
+          send({ action = "game", value = value == "true" and "on" or "off" })
+        end,
+      }),
     }),
-    ui.button({
-      text = tr("panel.cycle"),
-      glyph = "rotate",
-      variant = "outline",
-      flexGrow = 1,
-      enabled = online() and not busy(),
+  })
+end
+
+local function volumeSection(st)
+  local level = volumeDraft or st.volume
+  return ui.column({ gap = 5 }, {
+    sectionLabel(tr("panel.earbud_settings")),
+    ui.column({
+      gap = 6,
+      padding = 8,
+      radius = 12,
+      fill = "surface_container/0.5",
+    }, {
+      ui.row({ gap = 8, align = "center" }, {
+        ui.glyph({ name = "volume", size = 17, color = "on_surface/0.6" }),
+        ui.column({ gap = 1, flexGrow = 1 }, {
+          ui.label({ text = tr("panel.volume"), fontSize = 12, fontWeight = "bold" }),
+          ui.label({ text = tr("panel.volume_hint"), fontSize = 9, color = "on_surface/0.55" }),
+        }),
+        ui.label({
+          text = level ~= nil and tostring(level) or "--",
+          fontSize = 11,
+          fontWeight = "bold",
+          color = "primary",
+        }),
+      }),
+      ui.slider({
+        min = 1,
+        max = 10,
+        step = 1,
+        value = level or 5,
+        controlSize = "sm",
+        enabled = enabled(),
+        onChange = function(value)
+          volumeDraft = tonumber(value)
+          volumeDragging = true
+          render()
+        end,
+        onDragEnd = function(value)
+          volumeDraft = tonumber(value)
+          volumeDragging = false
+          send({ action = "volume", value = volumeDraft })
+        end,
+      }),
+    }),
+  })
+end
+
+local function findSection(st)
+  local ringing = st.ringing == true
+  local canAct = enabled()
+  return ui.column({ gap = 5 }, {
+    sectionLabel(tr("panel.other_features")),
+    ui.row({
+      gap = 8,
+      padding = 8,
+      radius = 12,
+      fill = "surface_container/0.5",
+      align = "center",
+      opacity = canAct and 1 or 0.6,
+      tooltip = ringing and tr("panel.find_ringing") or tr("panel.find_hint"),
       onClick = function()
-        send({ action = "cycle" })
+        if canAct then
+          send({ action = "find", value = ringing and "off" or "on" })
+        end
       end,
+    }, {
+      ui.glyph({
+        name = ringing and "bell-off" or "bell-ringing",
+        size = 18,
+        color = ringing and "error" or "primary",
+      }),
+      ui.column({ gap = 1, flexGrow = 1 }, {
+        ui.label({
+          text = ringing and tr("panel.find_stop") or tr("panel.find"),
+          fontSize = 12,
+          fontWeight = "bold",
+          color = ringing and "error" or "on_surface",
+        }),
+        ui.label({
+          text = ringing and tr("panel.find_ringing") or tr("panel.find_hint"),
+          fontSize = 9,
+          color = "on_surface/0.55",
+        }),
+      }),
+      ui.glyph({ name = "chevron-right", size = 14, color = "on_surface/0.4" }),
     }),
   })
 end
@@ -445,8 +607,6 @@ local function errorBox(st)
   })
 end
 
--- ── Render / lifecycle ───────────────────────────────────────────────────────
-
 render = function()
   if not isOpen then
     return
@@ -455,20 +615,29 @@ render = function()
   local children = { header(st) }
 
   if st ~= nil and st.phase == "online" then
-    table.insert(children, batteryRow(st))
-    table.insert(children, ui.separator({ spacing = 2 }))
-    table.insert(children, ui.column({ gap = 6 }, {
-      ui.label({ text = tr("panel.mode"), fontSize = 11, fontWeight = "bold", color = "on_surface/0.7" }),
-      modeSection(st),
-    }))
-    table.insert(children, gameRow(st))
-    table.insert(children, volumeRow(st))
-  else
-    local box = errorBox(st)
-    if box ~= nil then
-      table.insert(children, box)
+    local image = hero()
+    if image ~= nil then
+      table.insert(children, image)
     end
-    table.insert(children, ui.column({ gap = 6, padding = 12, radius = 10, fill = "surface_container/0.5" }, {
+    table.insert(children, modeButtons(st))
+    table.insert(children, detailCard(st))
+    if noctalia.getConfig("show_devices") ~= false then
+      table.insert(children, devicesSection(st))
+    end
+    table.insert(children, gamingSection(st))
+    table.insert(children, volumeSection(st))
+    table.insert(children, findSection(st))
+  else
+    local error = errorBox(st)
+    if error ~= nil then
+      table.insert(children, error)
+    end
+    table.insert(children, ui.column({
+      gap = 6,
+      padding = 12,
+      radius = 10,
+      fill = "surface_container/0.5",
+    }, {
       ui.glyph({ name = "bluetooth-off", size = 24, color = "on_surface/0.4" }),
       ui.label({
         text = (st == nil or st.phase == "loading") and tr("status.loading") or tr("status.offline"),
@@ -480,21 +649,11 @@ render = function()
     }))
   end
 
-  if st ~= nil and noctalia.getConfig("show_devices") ~= false then
-    table.insert(children, devicesSection(st))
-  end
-
-  if st ~= nil and st.phase == "online" then
-    table.insert(children, actionsRow(st))
-  elseif st ~= nil and st.busy ~= nil then
-    table.insert(children, ui.label({ text = tr("panel.busy"), fontSize = 11, color = "tertiary" }))
-  end
-
-  -- Fixed panel height + a root scroll view: a content-sized panel makes the
-  -- host recreate its surface on every tree change, which flickers while
-  -- dragging the volume slider or when a poll updates the snapshot.
-  panel.render(ui.column({ gap = 10, padding = 14, flexGrow = 1 }, {
-    ui.scroll({ gap = 10, flexGrow = 1 }, children),
+  -- Fixed panel height + a root scroll view keeps the surface stable while
+  -- the snapshot refreshes or the volume slider is dragged. A content-sized
+  -- panel is recreated on every tree change and visibly flickers.
+  panel.render(ui.column({ gap = 8, padding = 12, flexGrow = 1 }, {
+    ui.scroll({ gap = 8, flexGrow = 1 }, children),
   }))
 end
 
