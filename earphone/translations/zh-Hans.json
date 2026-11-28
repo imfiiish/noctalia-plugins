@@ -63,7 +63,7 @@
   "error.timeout": "enco 命令超时",
   "error.failed": "enco 命令执行失败",
   "settings.command.label": "enco 命令",
-  "settings.command.description": "enco 可执行文件路径。留空时自动查找 ~/.agent/earphone/.venv/bin/enco、~/.local/bin/enco、PATH 中的 enco，最后回退到项目里的 uv run。",
+  "settings.command.description": "enco 可执行文件路径。留空时自动查找 ~/.agent/earphone/enco、~/.local/bin/enco、PATH 中的 enco，最后用系统 Python 运行项目里的 enco 脚本。",
   "settings.mac.label": "耳机 MAC",
   "settings.mac.description": "覆盖 enco 使用的地址。留空则读取 ~/.config/enco/config.json 或从蓝牙设备列表里找。",
   "settings.channel.label": "RFCOMM 通道",

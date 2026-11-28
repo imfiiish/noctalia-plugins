@@ -20,11 +20,11 @@ The service stops an active ring after 15 s, even if the panel was closed.
 
 Empty `command` setting tries, in order:
 
-1. `~/.agent/earphone/.venv/bin/enco`
+1. `~/.agent/earphone/enco`
 2. `~/.local/bin/enco`
 3. `/usr/local/bin/enco`
 4. `enco` on `PATH`
-5. `uv run --project ~/.agent/earphone enco`
+5. `python3 ~/.agent/earphone/enco` (system Python)
 
 Override it in **Settings → Plugins → Enco Earbuds**. `mac` overrides the
 address for the plugin only; `channel` forces an RFCOMM channel (0 = SDP

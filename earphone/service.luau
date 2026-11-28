@@ -100,7 +100,7 @@ local function encoPrefix()
 
   local home = noctalia.getenv("HOME") or ""
   local candidates = {
-    home .. "/.agent/earphone/.venv/bin/enco",
+    home .. "/.agent/earphone/enco",
     home .. "/.local/bin/enco",
     "/usr/local/bin/enco",
   }
@@ -112,9 +112,10 @@ local function encoPrefix()
   if noctalia.commandExists("enco") then
     return { "enco" }
   end
-  -- The project is not installed globally: fall back to `uv run` in its dir.
-  if noctalia.commandExists("uv") and noctalia.fileExists(home .. "/.agent/earphone/pyproject.toml") then
-    return { "uv", "run", "--project", home .. "/.agent/earphone", "enco" }
+  -- The project is not installed globally: run its launcher with system Python.
+  local project = home .. "/.agent/earphone/enco"
+  if noctalia.commandExists("python3") and noctalia.fileExists(project) then
+    return { "python3", project }
   end
   return nil
 end

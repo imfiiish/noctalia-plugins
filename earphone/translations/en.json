@@ -63,7 +63,7 @@
   "error.timeout": "enco timed out",
   "error.failed": "enco failed",
   "settings.command.label": "enco command",
-  "settings.command.description": "Path to the enco executable. Empty auto-detects ~/.agent/earphone/.venv/bin/enco, ~/.local/bin/enco, enco on PATH, then `uv run` in the project.",
+  "settings.command.description": "Path to the enco executable. Empty auto-detects ~/.agent/earphone/enco, ~/.local/bin/enco, enco on PATH, then `python3 ~/.agent/earphone/enco`.",
   "settings.mac.label": "Earbuds MAC",
   "settings.mac.description": "Override the address enco uses. Empty uses ~/.config/enco/config.json or the Bluetooth device list.",
   "settings.channel.label": "RFCOMM channel",
