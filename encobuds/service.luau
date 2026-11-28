@@ -54,6 +54,7 @@ local state = {
 }
 
 local running = false
+local ringProcess = false
 local generation = 0
 local pendingRefresh = false
 local lastNonce = nil
@@ -259,9 +260,103 @@ local function applyError(result)
   end
 end
 
+-- ── Find my earbuds ──────────────────────────────────────────────────────────
+-- The tone only lasts while the RFCOMM link stays open, so `find on` is a
+-- long-lived process that holds the link. A stop file lets the service end it
+-- early without opening a second (rejected) link.
+
+local function findStopPath()
+  local dir = noctalia.pluginDataDir()
+  if dir == nil or dir == "" then
+    dir = noctalia.getenv("XDG_RUNTIME_DIR") or "/tmp"
+  end
+  return dir .. "/find.stop"
+end
+
+local function clearFindStop()
+  noctalia.removeFile(findStopPath())
+end
+
+local function stopFindProcess()
+  noctalia.writeFile(findStopPath(), "1")
+end
+
+local function stopRing(user)
+  local was = state.ringing or ringProcess
+  state.ringing = false
+  ringUntil = 0
+  if was then
+    stopFindProcess()
+  end
+  publish()
+  if user and was then
+    notify(tr("notify.find_off"))
+  end
+end
+
+local function startRing()
+  if state.phase ~= "online" or state.ringing or ringProcess or running then
+    return
+  end
+  clearFindStop()
+  local argv = argvFor({
+    "find", "on",
+    "--hold", "20",
+    "--stop-file", findStopPath(),
+  })
+  if argv == nil then
+    setError(tr("error.command_missing"))
+    return
+  end
+
+  local current = generation
+  ringProcess = true
+  state.ringing = true
+  ringUntil = noctalia.nowMs() + 15000
+  state.busy = "find"
+  state.error = nil
+  publish()
+
+  local launched = noctalia.runAsync(argv, function(result)
+    ringProcess = false
+    if current ~= generation then
+      if pendingRefresh then
+        pendingRefresh = false
+        poll()
+      end
+      return
+    end
+
+    state.busy = nil
+    state.ringing = false
+    ringUntil = 0
+    if result.exitCode ~= 0 and not result.timedOut then
+      local data = decode(result)
+      state.error = data and data.error or trim(result.stderr) or tr("error.failed")
+      if #state.error > 400 then
+        state.error = state.error:sub(1, 400) .. "…"
+      end
+    end
+    publish()
+    if not running then
+      poll()
+    end
+  end, 25000)
+
+  if not launched then
+    ringProcess = false
+    state.ringing = false
+    state.busy = nil
+    ringUntil = 0
+    setError(tr("error.failed"))
+    return
+  end
+  notify(tr("notify.find_on"))
+end
+
 -- Applies a mutating command's own JSON, then refreshes the full snapshot.
 local function perform(action, extra, onSuccess)
-  if running then
+  if running or ringProcess then
     return
   end
   state.busy = action
@@ -311,6 +406,9 @@ local function perform(action, extra, onSuccess)
 end
 
 poll = function()
+  if ringProcess then
+    return
+  end
   start({ "status" }, function(result)
     local data = decode(result)
     if result.exitCode == 0 and data ~= nil and data.ok == true then
@@ -352,14 +450,11 @@ end
 
 local function setFind(value)
   value = string.lower(trim(value or ""))
-  if value ~= "on" and value ~= "off" then
-    return
+  if value == "on" then
+    startRing()
+  elseif value == "off" then
+    stopRing(true)
   end
-  perform("find", { "find", value }, function()
-    state.ringing = value == "on"
-    ringUntil = value == "on" and (noctalia.nowMs() + 15000) or 0
-    notify(value == "on" and tr("notify.find_on") or tr("notify.find_off"))
-  end)
 end
 
 local function setVolume(value)
@@ -443,17 +538,11 @@ function update()
   noctalia.setUpdateInterval(state.ringing and 1000 or math.floor(seconds * 1000))
 
   if state.ringing and ringUntil > 0 and noctalia.nowMs() >= ringUntil then
-    ringUntil = 0
-    state.ringing = false
-    start({ "find", "off" }, function(result)
-      if result.exitCode == 0 then
-        poll()
-      end
-    end)
+    stopRing(false)
     return
   end
 
-  if not running then
+  if not running and not ringProcess then
     poll()
   end
 end
@@ -461,15 +550,20 @@ end
 -- Settings changed: keep the runtime, drop stale results and poll with the new
 -- command/MAC/channel once any in-flight process finishes.
 function onConfigChanged()
+  if state.ringing or ringProcess then
+    state.ringing = false
+    ringUntil = 0
+    stopFindProcess()
+  end
   generation = generation + 1
   local seconds = math.clamp(tonumber(noctalia.getConfig("refresh_seconds")) or 30, 5, 300)
-  noctalia.setUpdateInterval(state.ringing and 1000 or math.floor(seconds * 1000))
+  noctalia.setUpdateInterval(math.floor(seconds * 1000))
   state.phase = "loading"
   state.ok = false
   state.error = nil
   state.busy = nil
   publish()
-  if running then
+  if running or ringProcess then
     pendingRefresh = true
   else
     poll()
@@ -479,11 +573,8 @@ end
 -- Stop a ring started from the panel when the plugin is disabled, removed or
 -- reloaded; otherwise the earbuds keep beeping with no UI left to stop them.
 function onExit(_signal, _reason)
-  if state.ringing then
-    local argv = argvFor({ "find", "off" })
-    if argv ~= nil then
-      noctalia.runAsync(argv)
-    end
+  if state.ringing or ringProcess then
+    stopFindProcess()
   end
 end
 

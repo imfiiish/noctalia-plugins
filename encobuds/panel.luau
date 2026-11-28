@@ -526,7 +526,9 @@ end
 
 local function findSection(st)
   local ringing = st.ringing == true
-  local canAct = enabled()
+  -- A ring holds the single RFCOMM link, so the service marks itself busy.
+  -- The stop button must stay usable while that is the active command.
+  local canAct = online() and (not busy() or ringing)
   local function toggle()
     if canAct then
       send({ action = "find", value = ringing and "off" or "on" })
