@@ -1,0 +1,113 @@
+# OPPO / OnePlus / realme Enco earbuds for Noctalia.
+#
+# The protocol lives in the `enco` CLI (~/.agent/earphone). This plugin is a
+# thin, event-driven front end: a service polls `enco --json status` and
+# publishes one snapshot, while the bar widget and the panel only render it
+# and send commands back through noctalia.state.
+
+id = "fish/earphone"
+name = "Enco Earbuds"
+version = "0.1.0"
+plugin_api = 42
+author = "fish"
+license = "MIT"
+icon = "headphones"
+description = "Battery, listening mode, game mode, find and dual-device control for OPPO/OnePlus/realme Enco earbuds."
+tags = ["audio", "bluetooth", "earbuds", "oppo", "enco"]
+dependencies = ["python", "bluez-utils"]
+
+# ── Settings shared by the service, panel and widget ─────────────────────────
+
+[[setting]]
+key = "command"
+type = "string"
+label_key = "settings.command.label"
+description_key = "settings.command.description"
+default = ""
+
+[[setting]]
+key = "mac"
+type = "string"
+label_key = "settings.mac.label"
+description_key = "settings.mac.description"
+default = ""
+
+[[setting]]
+key = "channel"
+type = "int"
+label_key = "settings.channel.label"
+description_key = "settings.channel.description"
+default = 0
+min = 0
+max = 30
+
+[[setting]]
+key = "refresh_seconds"
+type = "int"
+label_key = "settings.refresh.label"
+description_key = "settings.refresh.description"
+default = 30
+min = 5
+max = 300
+
+[[setting]]
+key = "notify_actions"
+type = "bool"
+label_key = "settings.notify.label"
+description_key = "settings.notify.description"
+default = true
+
+[[setting]]
+key = "show_devices"
+type = "bool"
+label_key = "settings.show_devices.label"
+description_key = "settings.show_devices.description"
+default = true
+
+# ── Entries ──────────────────────────────────────────────────────────────────
+
+[[service]]
+id = "service"
+entry = "service.luau"
+
+[[widget]]
+id = "bar"
+entry = "bar.luau"
+
+  [[widget.setting]]
+  key = "show_mode"
+  type = "bool"
+  label_key = "settings.show_mode.label"
+  description_key = "settings.show_mode.description"
+  default = true
+
+  [[widget.setting]]
+  key = "show_battery"
+  type = "bool"
+  label_key = "settings.show_battery.label"
+  description_key = "settings.show_battery.description"
+  default = true
+
+  [[widget.setting]]
+  key = "hide_when_offline"
+  type = "bool"
+  label_key = "settings.hide_when_offline.label"
+  description_key = "settings.hide_when_offline.description"
+  default = false
+
+  [[widget.setting]]
+  key = "scroll_cycle"
+  type = "bool"
+  label_key = "settings.scroll_cycle.label"
+  description_key = "settings.scroll_cycle.description"
+  default = true
+
+[[panel]]
+id = "panel"
+entry = "panel.luau"
+width = 380
+height = 600
+placement = "attached"
+position = "auto"
+open_near_click = true
+dismiss_on_outside_click = true
