@@ -102,7 +102,8 @@ noctalia msg plugin fish/encobuds:service all disconnect Fone
 ```
 
 `mode` accepts `off`, `anc`, `deep`, `mid`, `light`, `smart` and `trans`.
-`game` and `find` accept `on` or `off`.
+`game` and `find` accept `on` or `off`. `volume` uses the earbuds' 2–10
+levels, shown as 20%–100% in the panel.
 
 ## CLI discovery
 

@@ -367,9 +367,10 @@ local function setVolume(value)
   if level == nil then
     return
   end
-  level = math.clamp(math.floor(level), 1, 10)
+  level = math.clamp(math.floor(level), 2, 10)
   perform("volume", { "volume", tostring(level) }, function(data)
-    notify(tr("notify.volume", { level = tostring(data.volume or level) }))
+    local current = tonumber(data.volume) or level
+    notify(tr("notify.volume", { level = tostring(current * 10) .. "%" }))
   end)
 end
 

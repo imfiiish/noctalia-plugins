@@ -494,14 +494,14 @@ local function volumeSection(st)
           ui.label({ text = tr("panel.volume_hint"), fontSize = 9, color = "on_surface/0.55" }),
         }),
         ui.label({
-          text = level ~= nil and tostring(level) or "--",
+          text = level ~= nil and tostring(level * 10) .. "%" or "--",
           fontSize = 11,
           fontWeight = "bold",
           color = "primary",
         }),
       }),
       ui.slider({
-        min = 1,
+        min = 2,
         max = 10,
         step = 1,
         value = level or 5,
