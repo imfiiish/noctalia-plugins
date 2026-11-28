@@ -29,7 +29,6 @@
     "mid": "Mid ANC",
     "light": "Light ANC",
     "smart": "Smart ANC",
-    "adaptive": "Adaptive transparency",
     "short": {
       "off": "Off",
       "anc": "ANC",
@@ -37,8 +36,7 @@
       "deep": "Deep",
       "mid": "Mid",
       "light": "Light",
-      "smart": "Smart",
-      "adaptive": "Adapt"
+      "smart": "Smart"
     }
   },
   "panel": {

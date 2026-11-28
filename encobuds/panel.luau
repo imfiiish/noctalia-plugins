@@ -14,16 +14,11 @@ local PRODUCT_NAMES = {
 local PRODUCT_IMAGE = "assets/enco-air5-pro.png"
 
 local MODE_LABEL_KEY = {
-  [0] = "mode.off",
   [1] = "mode.anc",
-  [2] = "mode.trans",
-  [3] = "mode.off",
   [4] = "mode.deep",
   [5] = "mode.mid",
   [6] = "mode.light",
   [7] = "mode.smart",
-  [8] = "mode.trans",
-  [9] = "mode.adaptive",
 }
 
 local MODE_BUTTONS = {

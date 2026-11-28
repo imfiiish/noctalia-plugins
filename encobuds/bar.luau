@@ -16,7 +16,7 @@ local MODE_SHORT_KEY = {
   [6] = "mode.short.light",
   [7] = "mode.short.smart",
   [8] = "mode.short.trans",
-  [9] = "mode.short.adaptive",
+  [9] = "mode.short.trans",
 }
 
 local MODE_FULL_KEY = {
@@ -29,7 +29,7 @@ local MODE_FULL_KEY = {
   [6] = "mode.light",
   [7] = "mode.smart",
   [8] = "mode.trans",
-  [9] = "mode.adaptive",
+  [9] = "mode.trans",
 }
 
 local snapshot = nil

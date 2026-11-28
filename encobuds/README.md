@@ -101,8 +101,8 @@ noctalia msg plugin fish/encobuds:service all connect Fone
 noctalia msg plugin fish/encobuds:service all disconnect Fone
 ```
 
-`mode` accepts `off`, `anc`, `deep`, `mid`, `light`, `smart`, `trans` and
-`adaptive`. `game` and `find` accept `on` or `off`.
+`mode` accepts `off`, `anc`, `deep`, `mid`, `light`, `smart` and `trans`.
+`game` and `find` accept `on` or `off`.
 
 ## CLI discovery
 

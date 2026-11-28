@@ -23,7 +23,7 @@ local MODE_LABEL_KEY = {
   [6] = "mode.light",
   [7] = "mode.smart",
   [8] = "mode.trans",
-  [9] = "mode.adaptive",
+  [9] = "mode.trans",
 }
 
 local MODE_KEYS = {
@@ -34,7 +34,6 @@ local MODE_KEYS = {
   light = "light",
   smart = "smart", auto = "smart",
   trans = "trans", transparency = "trans",
-  adaptive = "adaptive",
 }
 
 local state = {

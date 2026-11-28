@@ -29,7 +29,6 @@
     "mid": "中度降噪",
     "light": "轻度降噪",
     "smart": "智能降噪",
-    "adaptive": "自适应通透",
     "short": {
       "off": "关闭",
       "anc": "降噪",
@@ -37,8 +36,7 @@
       "deep": "深度",
       "mid": "中度",
       "light": "轻度",
-      "smart": "智能",
-      "adaptive": "自适应"
+      "smart": "智能"
     }
   },
   "panel": {
