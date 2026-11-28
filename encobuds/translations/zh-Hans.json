@@ -112,7 +112,7 @@
     },
     "notify": {
       "label": "操作后通知",
-      "description": "切换模式、游戏模式、音量、响铃或设备后显示通知。"
+      "description": "切换主聆听模式、游戏模式、响铃或设备后显示通知。"
     },
     "show_devices": {
       "label": "面板显示设备",

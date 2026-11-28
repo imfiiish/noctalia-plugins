@@ -422,13 +422,23 @@ end
 
 -- ── Commands from the UI ─────────────────────────────────────────────────────
 
+local QUIET_LEVELS = {
+  smart = true,
+  deep = true,
+  mid = true,
+  light = true,
+}
+
 local function setMode(key)
   key = MODE_KEYS[string.lower(trim(key or ""))]
   if key == nil then
     return
   end
   perform("mode", { key }, function(data)
-    notify(tr("notify.mode", { mode = modeLabel(data.mode) }))
+    -- The ANC level chips are a detail control, not a mode switch worth a toast.
+    if not QUIET_LEVELS[key] then
+      notify(tr("notify.mode", { mode = modeLabel(data.mode) }))
+    end
   end)
 end
 
@@ -463,10 +473,7 @@ local function setVolume(value)
     return
   end
   level = math.clamp(math.floor(level), 2, 10)
-  perform("volume", { "volume", tostring(level) }, function(data)
-    local current = tonumber(data.volume) or level
-    notify(tr("notify.volume", { level = tostring(current * 10) .. "%" }))
-  end)
+  perform("volume", { "volume", tostring(level) }, nil)
 end
 
 local function deviceName(mac)

@@ -112,7 +112,7 @@
     },
     "notify": {
       "label": "Notify on actions",
-      "description": "Show a notification after changing the mode, game mode, volume, find or a device."
+      "description": "Show a notification after switching the main listening mode, game mode, find or a device."
     },
     "show_devices": {
       "label": "Show devices in panel",

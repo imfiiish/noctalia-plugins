@@ -265,7 +265,9 @@ local function modeButtons(st)
       opacity = canAct and 1 or 0.55,
       tooltip = tr(item.label),
       onClick = function()
-        if canAct then
+        -- Clicking the active family is a no-op; ANC levels are still
+        -- selectable in the detail card below.
+        if canAct and not selected then
           send({ action = "set_mode", mode = item.key })
         end
       end,
