@@ -512,10 +512,12 @@ local function volumeSection(st)
           volumeDragging = true
           render()
         end,
-        onDragEnd = function(value)
-          volumeDraft = tonumber(value)
+        onDragEnd = function()
+          local value = volumeDraft or st.volume
           volumeDragging = false
-          send({ action = "volume", value = volumeDraft })
+          if value ~= nil then
+            send({ action = "volume", value = value })
+          end
         end,
       }),
     }),
@@ -525,21 +527,22 @@ end
 local function findSection(st)
   local ringing = st.ringing == true
   local canAct = enabled()
+  local function toggle()
+    if canAct then
+      send({ action = "find", value = ringing and "off" or "on" })
+    end
+  end
   return ui.column({ gap = 5 }, {
     sectionLabel(tr("panel.other_features")),
     ui.row({
+      key = "find",
       gap = 8,
       padding = 8,
       radius = 12,
       fill = "surface_container/0.5",
       align = "center",
       opacity = canAct and 1 or 0.6,
-      tooltip = ringing and tr("panel.find_ringing") or tr("panel.find_hint"),
-      onClick = function()
-        if canAct then
-          send({ action = "find", value = ringing and "off" or "on" })
-        end
-      end,
+      onClick = toggle,
     }, {
       ui.glyph({
         name = ringing and "bell-off" or "bell-ringing",
@@ -559,7 +562,14 @@ local function findSection(st)
           color = "on_surface/0.55",
         }),
       }),
-      ui.glyph({ name = "chevron-right", size = 14, color = "on_surface/0.4" }),
+      ui.button({
+        glyph = ringing and "bell-off" or "bell-ringing",
+        variant = ringing and "destructive" or "primary",
+        controlSize = "sm",
+        enabled = canAct,
+        tooltip = ringing and tr("panel.find_ringing") or tr("panel.find_hint"),
+        onClick = toggle,
+      }),
     }),
   })
 end
