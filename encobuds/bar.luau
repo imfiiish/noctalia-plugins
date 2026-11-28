@@ -1,10 +1,10 @@
 --!nonstrict
--- Enco earbuds bar widget.
+-- EncoBuds bar widget.
 --
 -- Renders the snapshot published by the service: a mode-dependent glyph plus
--- the listening mode and battery minimum. Click opens the panel; scrolling
--- cycles off -> smart ANC -> transparency (configurable). No Bluetooth work
--- happens here - the service owns the link.
+-- the listening mode and the lowest earbud battery. Left click opens the
+-- panel, right click cycles the listening mode, and the wheel cycles once per
+-- gesture when `scroll_cycle` is enabled. No Bluetooth work happens here.
 
 local MODE_SHORT_KEY = {
   [0] = "mode.short.off",
@@ -172,22 +172,32 @@ local function render()
   end
 end
 
-noctalia.state.watch("enco.state", function(encoded)
+noctalia.state.watch("encobuds.state", function(encoded)
   snapshot = decode(encoded)
   render()
 end)
 
 function update()
   noctalia.setUpdateInterval(60000)
+  if snapshot == nil then
+    snapshot = decode(noctalia.state.get("encobuds.state"))
+  end
   render()
 end
 
+-- Fallback for instances whose left action was cleared. A declared [widget.actions]
+-- binding takes precedence, so this normally does not run.
 function onClick()
-  noctalia.togglePanel("fish/earphone:panel")
+  noctalia.togglePanel("fish/encobuds:panel")
 end
 
-function onScroll(axis, steps)
+function onScroll(axis, steps, startsGesture)
   if axis ~= "vertical" or steps == 0 then
+    return
+  end
+  -- One action per wheel/touchpad gesture; touchpads otherwise emit a burst
+  -- of steps that would cycle through every mode at once.
+  if not startsGesture then
     return
   end
   if snapshot == nil or snapshot.phase ~= "online" then
@@ -196,7 +206,7 @@ function onScroll(axis, steps)
   if noctalia.getConfig("scroll_cycle") == false then
     return
   end
-  noctalia.state.set("enco.cmd", noctalia.json.encode({
+  noctalia.state.set("encobuds.cmd", noctalia.json.encode({
     n = noctalia.nowMs(),
     action = "cycle",
   }))

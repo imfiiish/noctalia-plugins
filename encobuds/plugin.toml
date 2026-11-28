@@ -1,22 +1,23 @@
-# OPPO / OnePlus / realme Enco earbuds for Noctalia.
+# EncoBuds — OPPO / OnePlus / realme Enco earbuds for Noctalia.
 #
-# The protocol lives in the `enco` CLI (~/.agent/earphone). This plugin is a
-# thin, event-driven front end: a service polls `enco --json status` and
-# publishes one snapshot, while the bar widget and the panel only render it
-# and send commands back through noctalia.state.
+# The Bluetooth protocol lives in the EncoBuds CLI (default:
+# ~/.agent/EncoBuds/enco). This plugin is a thin, event-driven front end: one
+# service polls `enco --json status` and publishes a snapshot, while the bar
+# widget and panel render that snapshot and send commands back through
+# noctalia.state. No UI entry touches Bluetooth directly.
 
-id = "fish/earphone"
-name = "Enco Earbuds"
-version = "0.1.0"
-plugin_api = 42
+id = "fish/encobuds"
+name = "EncoBuds"
+version = "1.0.0"
+plugin_api = 43
 author = "fish"
 license = "MIT"
 icon = "headphones"
-description = "Battery, listening mode, game mode, find and dual-device control for OPPO/OnePlus/realme Enco earbuds."
-tags = ["audio", "bluetooth", "earbuds", "oppo", "enco"]
-dependencies = ["python", "bluez-utils"]
+description = "Battery, listening mode, game mode, find, and dual-device control for OPPO/OnePlus/realme Enco earbuds."
+tags = ["audio", "bar", "panel", "service", "hardware", "indicator"]
+dependencies = ["python3", "bluez-utils"]
 
-# ── Settings shared by the service, panel and widget ─────────────────────────
+# ── Plugin settings (shared by service, bar widget and panel) ────────────────
 
 [[setting]]
 key = "command"
@@ -87,6 +88,11 @@ entry = "service.luau"
 [[widget]]
 id = "bar"
 entry = "bar.luau"
+
+  # Default gestures. Users can override or clear them per widget instance.
+  [widget.actions]
+  left = "panel-toggle fish/encobuds:panel"
+  right = "plugin fish/encobuds:service all cycle"
 
   [[widget.setting]]
   key = "show_mode"

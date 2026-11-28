@@ -1,17 +1,17 @@
 --!nonstrict
--- Enco earbuds service — the headless [[service]] entry.
+-- EncoBuds service — the only entry that talks to the earbuds.
 --
--- Owns the only Bluetooth connection to the earbuds. Every tick it runs
+-- Owns the single EncoBuds CLI process and publishes one snapshot for every
+-- other entry:
 --
 --   enco --json status
 --
--- which returns one snapshot with mode, battery, game mode, prompt volume and
--- the remembered/connected devices. UI entries never spawn enco themselves;
--- they watch `enco.state` and publish commands on `enco.cmd`.
+-- The bar widget and panel never spawn processes; they watch `encobuds.state`
+-- and publish JSON commands on `encobuds.cmd`.
 --
--- State channel:
---   enco.state  (service -> entries) JSON snapshot + phase/busy/error
---   enco.cmd    (entries -> service) JSON { n, action, ... }
+-- State channels:
+--   encobuds.state  (service -> entries) snapshot + phase/busy/error
+--   encobuds.cmd    (entries -> service) { n, action, ... }
 
 local MODE_LABEL_KEY = {
   [0] = "mode.off",
@@ -55,8 +55,11 @@ local state = {
 }
 
 local running = false
+local generation = 0
+local pendingRefresh = false
 local lastNonce = nil
 local ringUntil = 0
+local poll
 
 local function tr(key, subst)
   return noctalia.tr(key, subst)
@@ -67,7 +70,7 @@ local function trim(text)
 end
 
 local function publish()
-  noctalia.state.set("enco.state", noctalia.json.encode(state))
+  noctalia.state.set("encobuds.state", noctalia.json.encode(state))
 end
 
 local function notify(text)
@@ -81,47 +84,78 @@ local function modeLabel(index)
   return key and tr(key) or "?"
 end
 
--- ── Command discovery ────────────────────────────────────────────────────────
+local function setError(message)
+  state.phase = "error"
+  state.ok = false
+  state.error = message
+  state.busy = nil
+  publish()
+end
 
--- Returns an argv prefix or nil when no enco executable can be found.
-local function encoPrefix()
+-- ── Executable discovery ─────────────────────────────────────────────────────
+
+local function pythonScript(root, names)
+  if not noctalia.commandExists("python3") then
+    return nil
+  end
+  for _, name in ipairs(names) do
+    local path = root .. "/" .. name
+    if noctalia.fileExists(path) then
+      return { "python3", path }
+    end
+  end
+  return nil
+end
+
+-- Returns an argv prefix. The empty setting checks the project checkout first,
+-- then user/system installs, then PATH, and finally runs the source with the
+-- system Python (the launcher is a plain Python script).
+local function commandPrefix()
   local custom = trim(noctalia.getConfig("command") or "")
   if custom ~= "" then
+    local expanded = noctalia.expandPath(custom)
     if noctalia.commandExists(custom) then
       return { custom }
     end
-    local path = noctalia.expandPath(custom)
-    if noctalia.fileExists(path) then
-      return { path }
-    end
     -- Let runAsync report the failure with a useful error instead of hiding it.
-    return { path }
+    return { expanded }
   end
 
   local home = noctalia.getenv("HOME") or ""
-  local candidates = {
-    home .. "/.agent/earphone/enco",
+  local names = { "encobuds", "enco" }
+  local roots = {
+    home .. "/.agent/EncoBuds",
+    home .. "/.agent/enco-buds",
+    home .. "/.agent/earphone",
+  }
+  for _, root in ipairs(roots) do
+    local script = pythonScript(root, names)
+    if script ~= nil then
+      return script
+    end
+  end
+
+  local direct = {
+    home .. "/.local/bin/encobuds",
     home .. "/.local/bin/enco",
+    "/usr/local/bin/encobuds",
     "/usr/local/bin/enco",
   }
-  for _, path in ipairs(candidates) do
+  for _, path in ipairs(direct) do
     if noctalia.fileExists(path) then
       return { path }
     end
   end
-  if noctalia.commandExists("enco") then
-    return { "enco" }
-  end
-  -- The project is not installed globally: run its launcher with system Python.
-  local project = home .. "/.agent/earphone/enco"
-  if noctalia.commandExists("python3") and noctalia.fileExists(project) then
-    return { "python3", project }
+  for _, name in ipairs(names) do
+    if noctalia.commandExists(name) then
+      return { name }
+    end
   end
   return nil
 end
 
 local function argvFor(extra)
-  local prefix = encoPrefix()
+  local prefix = commandPrefix()
   if prefix == nil then
     return nil
   end
@@ -141,7 +175,6 @@ local function argvFor(extra)
     table.insert(argv, "--channel")
     table.insert(argv, tostring(math.floor(channel)))
   end
-
   for _, value in ipairs(extra or {}) do
     table.insert(argv, tostring(value))
   end
@@ -150,31 +183,35 @@ end
 
 -- ── Process plumbing ─────────────────────────────────────────────────────────
 
--- Runs enco with extra args. cb(result) receives runAsync's result table.
+-- Runs the CLI with extra args. cb(result) receives runAsync's result table.
+-- Result callbacks from an older generation (settings changed meanwhile) are
+-- discarded and replaced by a fresh poll.
 local function start(extra, cb)
   if running then
     return false
   end
   local argv = argvFor(extra)
   if argv == nil then
-    state.phase = "error"
-    state.error = tr("error.command_missing")
-    state.busy = nil
-    publish()
+    setError(tr("error.command_missing"))
     return false
   end
 
   running = true
+  local current = generation
   local launched = noctalia.runAsync(argv, function(result)
     running = false
+    if current ~= generation then
+      if pendingRefresh then
+        pendingRefresh = false
+        poll()
+      end
+      return
+    end
     cb(result)
   end)
   if not launched then
     running = false
-    state.phase = "error"
-    state.error = tr("error.failed")
-    state.busy = nil
-    publish()
+    setError(tr("error.failed"))
     return false
   end
   return true
@@ -219,13 +256,11 @@ local function applyError(result)
     state.error = state.error:sub(1, 400) .. "…"
   end
   if state.phase == "error" then
-    noctalia.log("enco: " .. state.error)
+    noctalia.log("EncoBuds: " .. state.error)
   end
 end
 
-local poll
-
--- Applies a mutating command's own JSON, then refreshes the whole snapshot.
+-- Applies a mutating command's own JSON, then refreshes the full snapshot.
 local function perform(action, extra, onSuccess)
   if running then
     return
@@ -239,13 +274,13 @@ local function perform(action, extra, onSuccess)
     local data = decode(result)
     if result.exitCode ~= 0 or data == nil or data.ok == false then
       applyError(result)
-      noctalia.notifyError(tr("title"), state.error)
+      noctalia.notifyError(tr("title"), state.error or tr("error.failed"))
       publish()
       return
     end
 
-    -- Apply the command's fields immediately so the panel reacts without
-    -- waiting for the follow-up status round trip.
+    -- Apply the command's fields immediately so the UI reacts without waiting
+    -- for the follow-up status round trip.
     if data.mode ~= nil then
       state.mode = data.mode
     end
@@ -300,6 +335,12 @@ local function setMode(key)
   end)
 end
 
+local function cycleMode()
+  perform("mode", { "cycle" }, function(data)
+    notify(tr("notify.mode", { mode = modeLabel(data.mode) }))
+  end)
+end
+
 local function setGame(value)
   value = string.lower(trim(value or ""))
   if value ~= "on" and value ~= "off" then
@@ -333,15 +374,25 @@ local function setVolume(value)
   end)
 end
 
+local function deviceName(mac)
+  for _, device in ipairs(state.devices) do
+    if device.mac == mac and device.name ~= nil then
+      return tostring(device.name)
+    end
+  end
+  return mac
+end
+
 local function setDevice(verb, target)
   verb = string.lower(trim(verb or ""))
   target = trim(target or "")
   if (verb ~= "connect" and verb ~= "disconnect") or target == "" or #target > 120 then
     return
   end
+  local name = deviceName(target)
   perform("device", { verb, target }, function(data)
     notify(tr("notify.device", {
-      name = target,
+      name = name,
       state = data.ok and tr("notify.device_ok") or tr("notify.device_failed"),
     }))
   end)
@@ -352,13 +403,11 @@ local function runCommand(cmd)
     return
   end
   local action = cmd.action
-  noctalia.log(`command {tostring(action)} {tostring(cmd.mode or cmd.value or cmd.verb or "")}`)
-  if action == "set_mode" then
-    setMode(cmd.mode)
+  noctalia.log(`EncoBuds command {tostring(action)} {tostring(cmd.mode or cmd.value or cmd.verb or "")}`)
+  if action == "set_mode" or action == "mode" then
+    setMode(cmd.mode or cmd.value)
   elseif action == "cycle" then
-    perform("mode", { "cycle" }, function(data)
-      notify(tr("notify.mode", { mode = modeLabel(data.mode) }))
-    end)
+    cycleMode()
   elseif action == "game" then
     setGame(cmd.value)
   elseif action == "find" then
@@ -367,7 +416,7 @@ local function runCommand(cmd)
     setVolume(cmd.value)
   elseif action == "device" then
     setDevice(cmd.verb, cmd.target)
-  elseif action == "refresh" then
+  elseif action == "refresh" or action == "status" then
     poll()
   end
 end
@@ -376,7 +425,7 @@ end
 
 publish()
 
-noctalia.state.watch("enco.cmd", function(encoded)
+noctalia.state.watch("encobuds.cmd", function(encoded)
   if encoded == nil then
     return
   end
@@ -390,9 +439,9 @@ end)
 
 function update()
   local seconds = math.clamp(tonumber(noctalia.getConfig("refresh_seconds")) or 30, 5, 300)
-  noctalia.setUpdateInterval(math.floor(seconds * 1000))
+  -- While the earbuds are ringing, tick faster so the 15 s auto-stop is prompt.
+  noctalia.setUpdateInterval(state.ringing and 1000 or math.floor(seconds * 1000))
 
-  -- Ringing is a one-shot: stop it after 15 s even if the panel was closed.
   if state.ringing and ringUntil > 0 and noctalia.nowMs() >= ringUntil then
     ringUntil = 0
     state.ringing = false
@@ -409,6 +458,24 @@ function update()
   end
 end
 
+-- Settings changed: keep the runtime, drop stale results and poll with the new
+-- command/MAC/channel once any in-flight process finishes.
+function onConfigChanged()
+  generation = generation + 1
+  local seconds = math.clamp(tonumber(noctalia.getConfig("refresh_seconds")) or 30, 5, 300)
+  noctalia.setUpdateInterval(state.ringing and 1000 or math.floor(seconds * 1000))
+  state.phase = "loading"
+  state.ok = false
+  state.error = nil
+  state.busy = nil
+  publish()
+  if running then
+    pendingRefresh = true
+  else
+    poll()
+  end
+end
+
 -- Stop a ring started from the panel when the plugin is disabled, removed or
 -- reloaded; otherwise the earbuds keep beeping with no UI left to stop them.
 function onExit(_signal, _reason)
@@ -420,14 +487,14 @@ function onExit(_signal, _reason)
   end
 end
 
--- noctalia msg plugin fish/earphone:service all <event> [payload]
+-- noctalia msg plugin fish/encobuds:service all <event> [payload]
 function onIpc(event, payload)
   if event == "status" or event == "refresh" then
     poll()
-  elseif event == "mode" then
+  elseif event == "mode" or event == "set_mode" or event == "set-mode" then
     setMode(payload)
-  elseif event == "cycle" then
-    perform("mode", { "cycle" }, nil)
+  elseif event == "cycle" or event == "cycle-mode" then
+    cycleMode()
   elseif event == "game" then
     setGame(payload)
   elseif event == "find" then
@@ -437,6 +504,9 @@ function onIpc(event, payload)
   elseif event == "connect" or event == "disconnect" then
     setDevice(event, payload)
   else
-    noctalia.log(`unknown IPC event '{event}'`)
+    noctalia.log(`EncoBuds: unknown IPC event '{event}'`)
   end
 end
+
+-- Fetch a snapshot immediately on load instead of waiting for the first tick.
+poll()

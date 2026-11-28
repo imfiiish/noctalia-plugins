@@ -1,11 +1,11 @@
 --!nonstrict
--- Enco earbuds panel.
+-- EncoBuds panel.
 --
 -- A UI client of the service snapshot, laid out like the HeyMelody device
 -- page: product render, L/R battery, three round listening-mode buttons, the
 -- current ANC/transparency level, device management, game mode, prompt
 -- volume and "find my earbuds". Every action is a command published on
--- `enco.cmd`; the service owns Bluetooth and the enco process.
+-- `encobuds.cmd`; the service owns Bluetooth and the EncoBuds process.
 
 local PRODUCT_NAMES = {
   ["06C410"] = "OPPO Enco Air5 Pro",
@@ -74,7 +74,7 @@ local function send(fields)
   local nonce = math.max(noctalia.nowMs(), lastNonce + 1)
   lastNonce = nonce
   fields.n = nonce
-  noctalia.state.set("enco.cmd", noctalia.json.encode(fields))
+  noctalia.state.set("encobuds.cmd", noctalia.json.encode(fields))
 end
 
 local function online()
@@ -657,7 +657,7 @@ render = function()
   }))
 end
 
-noctalia.state.watch("enco.state", function(encoded)
+noctalia.state.watch("encobuds.state", function(encoded)
   snapshot = decode(encoded)
   if not volumeDragging then
     volumeDraft = snapshot and snapshot.volume or volumeDraft
@@ -667,7 +667,7 @@ end)
 
 function onOpen(_context)
   isOpen = true
-  snapshot = decode(noctalia.state.get("enco.state"))
+  snapshot = decode(noctalia.state.get("encobuds.state"))
   volumeDraft = snapshot and snapshot.volume or nil
   volumeDragging = false
   render()
