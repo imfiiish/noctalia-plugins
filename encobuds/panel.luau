@@ -637,9 +637,8 @@ render = function()
     }))
   end
 
-  -- Fixed panel height + a root scroll view keeps the surface stable while
-  -- the snapshot refreshes or the volume slider is dragged. A content-sized
-  -- panel is recreated on every tree change and visibly flickers.
+  -- Content-sized panel: normally everything fits, so no scrollbar is shown.
+  -- Keep the scroll view as a fallback for unusually tall content.
   panel.render(ui.column({ gap = 8, padding = 12, flexGrow = 1 }, {
     ui.scroll({ gap = 8, flexGrow = 1 }, children),
   }))
