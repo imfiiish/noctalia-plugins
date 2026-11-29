@@ -155,10 +155,12 @@ Changes to `.luau` files hot-reload; manifest changes need a config reload.
 
 ## Assets
 
-`assets/enco-air5-pro.png` is the product render from the
+`assets/enco-air5-pro.png` is the original product render from the
 [OPPO Enco Air5 Pro product page](https://www.oppo.com/en/accessories/enco-air5-pro/),
-with the OPPO wordmark on the charging case retouched out. It is shown only
-when the connected earbuds report the supported product id `06C410`; other
-OnePlus and realme models get no image, so they are never represented by a
-render that does not depict them. `thumbnail.webp` uses the same retouched
-render.
+including the OPPO wordmark on the charging case. It is shown only when the
+connected earbuds report the supported product id `06C410`; other OnePlus and
+realme models get no image, so they are never represented by a render that does
+not depict them.
+
+`assets/earbuds.png` is the same render with the OPPO wordmark retouched out.
+`thumbnail.webp` uses this no-wordmark variant.
