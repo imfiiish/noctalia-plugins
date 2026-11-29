@@ -112,9 +112,8 @@ fetched definition file.
 ## Translations
 
 Plugin source strings live in `encobuds/translations/en.json`. Keep manifest
-`label_key` / `description_key` values resolvable against that file. Additional
-locales (currently `zh-Hans.json`) are maintained in this source and must stay in
-key-parity with the English file.
+`label_key` / `description_key` values resolvable against that file. Only the
+English file is kept here; other locales are managed outside this source.
 
 ## License
 

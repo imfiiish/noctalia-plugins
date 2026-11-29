@@ -9,7 +9,7 @@
 
 id = "fish/encobuds"
 name = "EncoBuds"
-version = "1.0.1"
+version = "1.0.2"
 plugin_api = 43
 author = "fish"
 license = "MIT"
