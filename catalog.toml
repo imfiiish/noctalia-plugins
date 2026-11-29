@@ -11,8 +11,8 @@
 [[plugin]]
 id = "fish/encobuds"
 name = "EncoBuds"
-version = "1.0.3"
-updated_at = 1795929812
+version = "1.0.4"
+updated_at = 1795934931
 added_at = 1795859830
 author = "fish"
 license = "MIT"
