@@ -1,0 +1,15 @@
+# Editor type definitions, fetched from official-plugins (see README).
+noctalia.d.luau
+
+# Python bytecode from the bundled helper CLIs.
+__pycache__/
+*.py[co]
+
+# Editor and OS noise.
+.idea/
+.vscode/*
+!.vscode/settings.json
+*.swp
+*~
+.DS_Store
+Thumbs.db
