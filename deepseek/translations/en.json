@@ -1,0 +1,107 @@
+{
+  "settings": {
+    "api_key": {
+      "label": "DeepSeek API key",
+      "description": "Create a key at platform.deepseek.com/api_keys. It is stored in Noctalia's plugin settings and only sent to the configured API base URL."
+    },
+    "base_url": {
+      "label": "API base URL",
+      "description": "Change only if you use a proxy or mirror of the DeepSeek API."
+    },
+    "refresh_minutes": {
+      "label": "Refresh interval",
+      "description": "Minutes between balance and model-list requests."
+    },
+    "low_balance_threshold": {
+      "label": "Low balance threshold",
+      "description": "Show a warning and optionally notify when the total balance falls below this amount."
+    },
+    "notify_low_balance": {
+      "label": "Notify on low balance",
+      "description": "Send one desktop notification when the balance crosses below the threshold."
+    },
+    "display": {
+      "label": "Bar display",
+      "description": "What this bar capsule shows.",
+      "option": {
+        "balance": "Balance",
+        "status": "API status",
+        "models": "Model count"
+      }
+    },
+    "show_glyph": {
+      "label": "Show glyph",
+      "description": "Show an icon before the text in the bar."
+    }
+  },
+  "widget": {
+    "setup": "Set key",
+    "unconfigured": "No API key configured",
+    "click_to_configure": "Open the plugin settings",
+    "loading": "Loading…",
+    "error": "API error",
+    "available": "API online",
+    "unavailable": "API unavailable"
+  },
+  "tooltip": {
+    "balance": "Balance",
+    "granted": "Granted",
+    "topped_up": "Topped up",
+    "models": "Models",
+    "latency": "Latency",
+    "updated": "Updated",
+    "status": "Status",
+    "action": "Action"
+  },
+  "panel": {
+    "title": "DeepSeek",
+    "subtitle": "Account, models, and API health",
+    "refresh": "Refresh",
+    "settings": "Plugin settings",
+    "close": "Close",
+    "unconfigured_title": "Add a DeepSeek API key",
+    "unconfigured_desc": "The plugin reads the official balance and model endpoints. Create a key at platform.deepseek.com/api_keys, then paste it in the plugin settings.",
+    "open_settings": "Open settings",
+    "loading": "Contacting the API…",
+    "api_available": "API online",
+    "api_unavailable": "API unavailable",
+    "updated": "Updated {time}",
+    "source": "api.deepseek.com",
+    "never": "never",
+    "latency": "{ms} ms",
+    "total_balance": "Total balance",
+    "granted_balance": "Granted balance",
+    "topped_up_balance": "Topped-up balance",
+    "low_balance_warning": "Balance is below {threshold}. Top up to keep API access.",
+    "top_up": "Top up",
+    "open_platform": "Open platform",
+    "models_title": "Available models",
+    "models_count": "{count} models",
+    "no_models": "No models reported by the API.",
+    "model_context": "Context {value}",
+    "model_output": "Output {value}",
+    "model_modalities": "Input {input} · Output {output}",
+    "model_effort": "Effort {levels}",
+    "history_title": "Balance trend",
+    "history_samples": "{count} samples",
+    "history_min": "Low {value}",
+    "history_max": "High {value}",
+    "history_delta": "Change {value}"
+  },
+  "error": {
+    "invalid_key": "The API key was rejected. Check it in the plugin settings.",
+    "rate_limited": "The API is rate limiting requests. Try again later.",
+    "server": "DeepSeek returned a server error.",
+    "transport": "Could not reach the DeepSeek API.",
+    "http": "The API returned an unexpected HTTP status.",
+    "parse": "The API response could not be parsed.",
+    "no_balance": "The API did not return a balance.",
+    "no_models": "The API did not return any models.",
+    "unknown": "Unknown API error."
+  },
+  "notify": {
+    "low_title": "DeepSeek balance is low",
+    "low_body": "Current balance: {balance}. Low-balance threshold: {threshold}.",
+    "error_title": "DeepSeek API error"
+  }
+}
