@@ -49,43 +49,6 @@ function M.primaryBalance(state)
   return state.balance_infos[1]
 end
 
-function M.totalBalance(state)
-  local primary = M.primaryBalance(state)
-  return primary and tonumber(primary.total_balance) or nil
-end
-
--- 1,048,576 -> "1M", 393,216 -> "393.2K". Model limits are the only large
--- numbers the panel shows, so compact output keeps a card on one line.
-function M.formatTokens(value)
-  local n = tonumber(value)
-  if n == nil then
-    return nil
-  end
-  if n >= 1000000000 then
-    return (string.format("%.1f", n / 1000000000):gsub("%.0$", "")) .. "B"
-  end
-  if n >= 1000000 then
-    return (string.format("%.1f", n / 1000000):gsub("%.0$", "")) .. "M"
-  end
-  if n >= 1000 then
-    return (string.format("%.1f", n / 1000):gsub("%.0$", "")) .. "K"
-  end
-  return tostring(math.floor(n))
-end
-
-function M.joinList(values, separator)
-  if type(values) ~= "table" then
-    return ""
-  end
-  local parts = {}
-  for _, value in ipairs(values) do
-    if type(value) == "string" and value ~= "" then
-      parts[#parts + 1] = value
-    end
-  end
-  return table.concat(parts, separator or ", ")
-end
-
 -- A panel button asks the service for a read through shared state. nowMs makes
 -- two requests in a row differ even when they land in the same second.
 function M.requestRefresh()

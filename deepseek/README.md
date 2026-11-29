@@ -1,16 +1,14 @@
 # DeepSeek Info
 
-DeepSeek account balance, available models, and API health in the Noctalia bar
-and panel.
+DeepSeek account balance and API health in the Noctalia bar and panel.
 
-The plugin uses only DeepSeek's official API:
+The plugin uses only DeepSeek's official balance endpoint:
 
 - `GET /user/balance` — total, granted, and topped-up balance
-- `GET /models` — model ids, context window, output limit, modalities, and effort levels
 
 DeepSeek does not expose a usage-history endpoint, so the panel's balance trend is
 built from local samples taken by the poller. Nothing is uploaded anywhere except
-the two API requests above.
+that API request.
 
 ## Plugin
 
@@ -31,7 +29,6 @@ asks the poller for a refresh.
 - API status, latency, and last update
 - Total, granted, and topped-up balance
 - A low-balance warning
-- Available models with context/output limits, modalities, and effort levels
 - A local balance trend
 - Top-up and platform shortcuts
 
@@ -66,7 +63,7 @@ HTTP API.
 | --- | --- | --- | --- |
 | `api_key` | string | `""` | DeepSeek API key. Stored in Noctalia's plugin settings, never in this repository. |
 | `base_url` | string | `https://api.deepseek.com` | Override only for a proxy or mirror. |
-| `refresh_minutes` | int | `10` | Minutes between balance and model-list requests. |
+| `refresh_minutes` | int | `10` | Minutes between balance requests. |
 | `low_balance_threshold` | double | `5.0` | Warn when the total balance falls below this amount. |
 | `notify_low_balance` | bool | `true` | Send one desktop notification when the balance crosses below the threshold. |
 
@@ -74,7 +71,7 @@ The bar widget has its own settings:
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
-| `display` | select | `balance` | Show `balance`, API `status`, or model count. |
+| `display` | select | `balance` | Show `balance` or API `status`. |
 | `show_glyph` | bool | `true` | Show an icon before the text. |
 
 ## IPC
@@ -100,22 +97,8 @@ The panel's refresh button uses the same poller through shared state.
       "topped_up_balance": 3.82
     }
   ],
-  "models": [
-    {
-      "id": "deepseek-flash",
-      "name": "DeepSeek-V4.1-Flash",
-      "owned_by": "deepseek",
-      "context_window": 1048576,
-      "max_output_tokens": 393216,
-      "input_modalities": ["text", "image"],
-      "output_modalities": ["text"],
-      "effort_levels": ["low", "high", "max"],
-      "default_effort": "high"
-    }
-  ],
   "api_available": true,
   "latency_ms": 182,
-  "models_latency_ms": 215,
   "updated_at": 1796000000,
   "attempted_at": 1796000000,
   "error_code": null,
@@ -126,8 +109,8 @@ The panel's refresh button uses the same poller through shared state.
 ```
 
 `phase` is `loading`, `refreshing`, `ready`, `partial`, `error`, or
-`unconfigured`. A failed section keeps the last successful data visible with
-`stale = true`, while `partial` means the other section still refreshed.
+`unconfigured`. A failed refresh keeps the last successful balance visible with
+`stale = true` and `phase = partial`.
 
 `fish.deepseek.history` is an array of local balance samples used by the panel
 graph. It is stored in the plugin data directory as `balance_history.json` and
@@ -149,5 +132,5 @@ type = "fish/deepseek:bar"
 - `notify_low_balance` fires once per crossing. Raise the balance above the
   threshold to re-arm it.
 - The trend graph starts empty; it needs at least two successful refreshes.
-- No account, usage, or billing details beyond the official balance response are
+- No account or usage details beyond the official balance response are
   requested.

@@ -1,8 +1,8 @@
 --!nonstrict
--- The only process-free poller for this plugin. It reads DeepSeek's official
--- account and model endpoints once per refresh interval, then publishes one
--- snapshot on shared state. The bar widget and panel never call the network
--- themselves, so adding a second bar capsule costs no extra requests.
+-- The only poller for this plugin. It reads DeepSeek's official balance endpoint
+-- once per refresh interval, then publishes one snapshot on shared state. The
+-- bar widget and panel never call the network themselves, so adding a second bar
+-- capsule costs no extra requests.
 
 local shared = require("./shared.luau")
 
@@ -15,12 +15,10 @@ local MAX_HISTORY_POINTS = 288
 local state = {
   phase = "loading",
   balance_infos = {},
-  models = {},
   updated_at = nil,
   attempted_at = nil,
   api_available = nil,
   latency_ms = nil,
-  models_latency_ms = nil,
   error_code = nil,
   error_detail = nil,
   stale = false,
@@ -179,46 +177,6 @@ local function parseBalance(parsed)
   return out
 end
 
-local function stringList(value)
-  local out = {}
-  if type(value) == "table" then
-    for _, item in ipairs(value) do
-      if type(item) == "string" and item ~= "" then
-        out[#out + 1] = item
-      end
-    end
-  end
-  return out
-end
-
-local function parseModels(parsed)
-  local data = parsed.data
-  if type(data) ~= "table" then
-    return nil, "no_models"
-  end
-  local out = {}
-  for _, model in ipairs(data) do
-    if type(model) == "table" and model.id ~= nil then
-      local effort = type(model.effort) == "table" and model.effort or {}
-      out[#out + 1] = {
-        id = tostring(model.id),
-        name = tostring(model.name or model.id),
-        owned_by = tostring(model.owned_by or ""),
-        context_window = tonumber(model.context_window),
-        max_output_tokens = tonumber(model.max_output_tokens),
-        input_modalities = stringList(model.input_modalities),
-        output_modalities = stringList(model.output_modalities),
-        effort_levels = stringList(effort.supported_levels),
-        default_effort = type(effort.default_level) == "string" and effort.default_level or nil,
-      }
-    end
-  end
-  if #out == 0 then
-    return nil, "no_models"
-  end
-  return out
-end
-
 local function request(path, onDone)
   local key = apiKey()
   local started = noctalia.nowMs()
@@ -257,7 +215,7 @@ local function request(path, onDone)
   end
 end
 
-local function finalize(results, thisGeneration)
+local function finalize(result, thisGeneration)
   if thisGeneration ~= generation then
     return
   end
@@ -266,12 +224,10 @@ local function finalize(results, thisGeneration)
   local nextState = {
     phase = "ready",
     balance_infos = state.balance_infos or {},
-    models = state.models or {},
     updated_at = state.updated_at,
     attempted_at = now,
     api_available = state.api_available,
     latency_ms = state.latency_ms,
-    models_latency_ms = state.models_latency_ms,
     error_code = nil,
     error_detail = nil,
     stale = false,
@@ -279,66 +235,36 @@ local function finalize(results, thisGeneration)
     base_url = baseUrl(),
   }
 
-  local errors = {}
   local balanceOk = false
-  local modelsOk = false
-
-  local balanceResult = results.balance
-  if balanceResult and balanceResult.ok and balanceResult.status == 200 then
-    local parsed = noctalia.json.decode(balanceResult.body)
+  if result and result.ok and result.status == 200 then
+    local parsed = noctalia.json.decode(result.body)
     if type(parsed) == "table" then
       local infos, parseError = parseBalance(parsed)
       if infos then
         nextState.balance_infos = infos
         nextState.api_available = parsed.is_available ~= false
-        nextState.latency_ms = balanceResult.latency_ms
+        nextState.latency_ms = result.latency_ms
         balanceOk = true
       else
-        errors[#errors + 1] = { code = parseError or "parse", detail = "balance payload" }
+        nextState.error_code = parseError or "parse"
+        nextState.error_detail = "balance payload"
       end
     else
-      errors[#errors + 1] = { code = "parse", detail = "balance payload" }
+      nextState.error_code = "parse"
+      nextState.error_detail = "balance payload"
     end
   else
-    local code, detail = classifyFailure(balanceResult)
-    errors[#errors + 1] = { code = code, detail = detail }
-  end
-
-  local modelsResult = results.models
-  if modelsResult and modelsResult.ok and modelsResult.status == 200 then
-    local parsed = noctalia.json.decode(modelsResult.body)
-    if type(parsed) == "table" then
-      local models, parseError = parseModels(parsed)
-      if models then
-        nextState.models = models
-        nextState.models_latency_ms = modelsResult.latency_ms
-        if not balanceOk then
-          nextState.api_available = true
-        end
-        modelsOk = true
-      else
-        errors[#errors + 1] = { code = parseError or "parse", detail = "models payload" }
-      end
-    else
-      errors[#errors + 1] = { code = "parse", detail = "models payload" }
-    end
-  else
-    local code, detail = classifyFailure(modelsResult)
-    errors[#errors + 1] = { code = code, detail = detail }
+    local code, detail = classifyFailure(result)
+    nextState.error_code = code
+    nextState.error_detail = detail
   end
 
   if balanceOk then
     recordBalance(nextState.balance_infos)
     nextState.updated_at = now
-  elseif modelsOk then
-    nextState.updated_at = now
-  end
-
-  if #errors > 0 then
-    nextState.error_code = errors[1].code
-    nextState.error_detail = errors[1].detail
+  else
     nextState.stale = true
-    if balanceOk or modelsOk or #nextState.balance_infos > 0 or #nextState.models > 0 then
+    if #nextState.balance_infos > 0 then
       nextState.phase = "partial"
     else
       nextState.phase = "error"
@@ -385,12 +311,10 @@ local function fetch(reason)
     state = {
       phase = "unconfigured",
       balance_infos = {},
-      models = {},
       updated_at = nil,
       attempted_at = os.time(),
       api_available = nil,
       latency_ms = nil,
-      models_latency_ms = nil,
       error_code = nil,
       error_detail = nil,
       stale = false,
@@ -408,12 +332,10 @@ local function fetch(reason)
   state = {
     phase = state.updated_at and "refreshing" or "loading",
     balance_infos = state.balance_infos or {},
-    models = state.models or {},
     updated_at = state.updated_at,
     attempted_at = state.attempted_at,
     api_available = state.api_available,
     latency_ms = state.latency_ms,
-    models_latency_ms = state.models_latency_ms,
     error_code = nil,
     error_detail = nil,
     stale = state.stale,
@@ -422,25 +344,8 @@ local function fetch(reason)
   }
   publish()
 
-  local results = {}
-  local remaining = 2
-
-  local function complete(kind, result)
-    if thisGeneration ~= generation then
-      return
-    end
-    results[kind] = result
-    remaining -= 1
-    if remaining == 0 then
-      finalize(results, thisGeneration)
-    end
-  end
-
   request("/user/balance", function(result)
-    complete("balance", result)
-  end)
-  request("/models", function(result)
-    complete("models", result)
+    finalize(result, thisGeneration)
   end)
 end
 

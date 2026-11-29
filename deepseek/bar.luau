@@ -6,7 +6,7 @@
 local shared = require("./shared.luau")
 
 local display = tostring(noctalia.getConfig("display") or "balance")
-if display ~= "balance" and display ~= "status" and display ~= "models" then
+if display ~= "balance" and display ~= "status" then
   display = "balance"
 end
 local showGlyph = noctalia.getConfig("show_glyph") ~= false
@@ -40,9 +40,6 @@ local function tooltipRows()
     rows[#rows + 1] = { key = noctalia.tr("tooltip.granted"), value = shared.formatMoney(primary.granted_balance, primary.currency) }
     rows[#rows + 1] = { key = noctalia.tr("tooltip.topped_up"), value = shared.formatMoney(primary.topped_up_balance, primary.currency) }
   end
-  if type(current.models) == "table" and #current.models > 0 then
-    rows[#rows + 1] = { key = noctalia.tr("tooltip.models"), value = tostring(#current.models) }
-  end
   if current.latency_ms ~= nil then
     rows[#rows + 1] = { key = noctalia.tr("tooltip.latency"), value = tostring(math.floor(current.latency_ms + 0.5)) .. " ms" }
   end
@@ -66,7 +63,7 @@ end
 local function render()
   state = noctalia.state.get(shared.STATE_KEY)
   if type(state) ~= "table" then
-    state = { phase = "loading", balance_infos = {}, models = {} }
+    state = { phase = "loading", balance_infos = {} }
   end
 
   local key = noctalia.getConfig("api_key")
@@ -108,8 +105,6 @@ local function render()
   local text
   if display == "status" then
     text = available() and noctalia.tr("widget.available") or noctalia.tr("widget.unavailable")
-  elseif display == "models" then
-    text = tostring(type(state.models) == "table" and #state.models or 0)
   else
     text = primary and shared.formatMoney(primary.total_balance, primary.currency) or "--"
   end
@@ -117,8 +112,6 @@ local function render()
   if showGlyph then
     if display == "status" then
       barWidget.setGlyph(available() and "activity" or "alert-circle")
-    elseif display == "models" then
-      barWidget.setGlyph("brain")
     else
       barWidget.setGlyph("wallet")
     end

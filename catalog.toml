@@ -24,12 +24,12 @@ tags = ["audio", "bar", "panel", "service", "hardware", "indicator"]
 [[plugin]]
 id = "fish/deepseek"
 name = "DeepSeek Info"
-version = "1.0.0"
+version = "1.0.1"
 updated_at = 1795932395
 added_at = 1795932395
 author = "fish"
 license = "MIT"
 icon = "fish"
-description = "DeepSeek balance, available models, and API health in the bar and a panel."
+description = "DeepSeek balance and API health in the bar and a panel."
 plugin_api = 43
 tags = ["bar", "panel", "service", "ai", "utility", "indicator"]

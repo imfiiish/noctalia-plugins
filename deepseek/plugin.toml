@@ -1,18 +1,18 @@
-# DeepSeek Info — balance, models, and API health for DeepSeek.
+# DeepSeek Info — balance and API health for DeepSeek.
 #
 # The service is the only entry that talks to the network. It calls the official
-# balance and models endpoints, then publishes one snapshot on shared state for
-# every bar capsule and the panel. The API key stays in Noctalia's plugin
-# settings; this manifest ships no credentials.
+# balance endpoint, then publishes one snapshot on shared state for every bar
+# capsule and the panel. The API key stays in Noctalia's plugin settings; this
+# manifest ships no credentials.
 
 id = "fish/deepseek"
 name = "DeepSeek Info"
-version = "1.0.0"
+version = "1.0.1"
 plugin_api = 43
 author = "fish"
 license = "MIT"
 icon = "fish"
-description = "DeepSeek balance, available models, and API health in the bar and a panel."
+description = "DeepSeek balance and API health in the bar and a panel."
 tags = ["bar", "panel", "service", "ai", "utility", "indicator"]
 dependencies = ["xdg-open"]
 
@@ -81,7 +81,6 @@ entry = "bar.luau"
   options = [
     { value = "balance", label_key = "settings.display.option.balance" },
     { value = "status", label_key = "settings.display.option.status" },
-    { value = "models", label_key = "settings.display.option.models" },
   ]
 
   [[widget.setting]]

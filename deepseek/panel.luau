@@ -13,13 +13,11 @@ local ERROR_KEYS = {
   http = "error.http",
   parse = "error.parse",
   no_balance = "error.no_balance",
-  no_models = "error.no_models",
 }
 
 local state = {
   phase = "loading",
   balance_infos = {},
-  models = {},
   updated_at = nil,
   api_available = nil,
   latency_ms = nil,
@@ -76,18 +74,6 @@ local function threshold()
     return 5.0
   end
   return math.max(0, value)
-end
-
-local function badge(text)
-  return ui.row({
-    fill = "surface_container/0.55",
-    radius = 6,
-    paddingH = 7,
-    paddingV = 2,
-    align = "center",
-  }, {
-    ui.label({ text = text, fontSize = 10, color = "on_surface_variant" }),
-  })
 end
 
 local function header()
@@ -285,82 +271,6 @@ local function actionRow()
   })
 end
 
-local function modelCard(model)
-  local row1 = {}
-  local row2 = {}
-  if model.context_window ~= nil then
-    row1[#row1 + 1] = badge(tr("panel.model_context", { value = shared.formatTokens(model.context_window) }))
-  end
-  if model.max_output_tokens ~= nil then
-    row1[#row1 + 1] = badge(tr("panel.model_output", { value = shared.formatTokens(model.max_output_tokens) }))
-  end
-  local input = shared.joinList(model.input_modalities, " + ")
-  local output = shared.joinList(model.output_modalities, " + ")
-  if input ~= "" or output ~= "" then
-    row2[#row2 + 1] = badge(tr("panel.model_modalities", { input = input, output = output }))
-  end
-  if type(model.effort_levels) == "table" and #model.effort_levels > 0 then
-    row2[#row2 + 1] = badge(tr("panel.model_effort", { levels = shared.joinList(model.effort_levels, " / ") }))
-  end
-
-  local children = {
-    ui.row({ align = "center", gap = 8 }, {
-      ui.glyph({ name = "brain", size = 16, color = "secondary" }),
-      ui.column({ gap = 1, flexGrow = 1 }, {
-        ui.label({
-          text = model.name ~= "" and model.name or model.id,
-          fontSize = 13,
-          fontWeight = "semibold",
-          color = "on_surface",
-          maxLines = 1,
-        }),
-        ui.label({
-          text = model.id,
-          fontSize = 10,
-          color = "on_surface_variant",
-          maxLines = 1,
-        }),
-      }),
-    }),
-  }
-  if #row1 > 0 then
-    children[#children + 1] = ui.row({ gap = 6, align = "center" }, row1)
-  end
-  if #row2 > 0 then
-    children[#children + 1] = ui.row({ gap = 6, align = "center" }, row2)
-  end
-
-  return ui.column({
-    key = "model-" .. tostring(model.id),
-    fill = "surface_container/0.28",
-    radius = 10,
-    padding = 10,
-    gap = 6,
-  }, children)
-end
-
-local function modelsSection()
-  local models = type(state) == "table" and state.models or {}
-  local children = {
-    ui.row({ justify = "space_between", align = "center", gap = 8 }, {
-      ui.label({ text = tr("panel.models_title"), fontSize = 12, fontWeight = "medium", color = "on_surface_variant" }),
-      ui.label({ text = tr("panel.models_count", { count = #models }), fontSize = 10, color = "on_surface_variant" }),
-    }),
-  }
-  if #models == 0 then
-    children[#children + 1] = ui.label({
-      text = tr("panel.no_models"),
-      fontSize = 11,
-      color = "on_surface_variant",
-    })
-  else
-    for _, model in ipairs(models) do
-      children[#children + 1] = modelCard(model)
-    end
-  end
-  return ui.column({ gap = 8 }, children)
-end
-
 local function historySection()
   local primary = shared.primaryBalance(state)
   if primary == nil then
@@ -461,7 +371,6 @@ local function render()
     end
 
     body[#body + 1] = actionRow()
-    body[#body + 1] = modelsSection()
 
     local trend = historySection()
     if trend then

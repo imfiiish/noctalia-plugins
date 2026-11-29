@@ -10,7 +10,7 @@
     },
     "refresh_minutes": {
       "label": "Refresh interval",
-      "description": "Minutes between balance and model-list requests."
+      "description": "Minutes between balance requests."
     },
     "low_balance_threshold": {
       "label": "Low balance threshold",
@@ -25,8 +25,7 @@
       "description": "What this bar capsule shows.",
       "option": {
         "balance": "Balance",
-        "status": "API status",
-        "models": "Model count"
+        "status": "API status"
       }
     },
     "show_glyph": {
@@ -47,7 +46,6 @@
     "balance": "Balance",
     "granted": "Granted",
     "topped_up": "Topped up",
-    "models": "Models",
     "latency": "Latency",
     "updated": "Updated",
     "status": "Status",
@@ -55,12 +53,12 @@
   },
   "panel": {
     "title": "DeepSeek",
-    "subtitle": "Account, models, and API health",
+    "subtitle": "Account and API health",
     "refresh": "Refresh",
     "settings": "Plugin settings",
     "close": "Close",
     "unconfigured_title": "Add a DeepSeek API key",
-    "unconfigured_desc": "The plugin reads the official balance and model endpoints. Create a key at platform.deepseek.com/api_keys, then paste it in the plugin settings.",
+    "unconfigured_desc": "The plugin reads the official balance endpoint. Create a key at platform.deepseek.com/api_keys, then paste it in the plugin settings.",
     "open_settings": "Open settings",
     "loading": "Contacting the API…",
     "api_available": "API online",
@@ -75,13 +73,6 @@
     "low_balance_warning": "Balance is below {threshold}. Top up to keep API access.",
     "top_up": "Top up",
     "open_platform": "Open platform",
-    "models_title": "Available models",
-    "models_count": "{count} models",
-    "no_models": "No models reported by the API.",
-    "model_context": "Context {value}",
-    "model_output": "Output {value}",
-    "model_modalities": "Input {input} · Output {output}",
-    "model_effort": "Effort {levels}",
     "history_title": "Balance trend",
     "history_samples": "{count} samples",
     "history_min": "Low {value}",
@@ -96,7 +87,6 @@
     "http": "The API returned an unexpected HTTP status.",
     "parse": "The API response could not be parsed.",
     "no_balance": "The API did not return a balance.",
-    "no_models": "The API did not return any models.",
     "unknown": "Unknown API error."
   },
   "notify": {
