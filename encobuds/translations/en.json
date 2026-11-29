@@ -84,11 +84,11 @@
   "settings": {
     "show_mode": {
       "label": "Show mode",
-      "description": "Show the listening mode next to the bar glyph."
+      "description": "Show the listening-mode glyph in the bar."
     },
     "show_battery": {
       "label": "Show battery",
-      "description": "Show the lowest earbud battery next to the bar glyph."
+      "description": "Show the lowest earbud battery as a vertical level bar in the bar."
     },
     "hide_when_offline": {
       "label": "Hide when offline",

@@ -20,9 +20,10 @@ socket themselves.
 `scripts/encobuds.py` with `python3` every 30 seconds, publishes one snapshot on
 `encobuds.state`, and executes commands published on `encobuds.cmd`.
 
-`bar` shows a mode-dependent glyph, the listening mode and the lowest earbud
-battery. Left click opens the panel, right click cycles the listening mode, and
-scrolling cycles once per gesture when enabled.
+`bar` shows a mode-dependent glyph plus a small vertical bar for the lowest
+earbud battery. Both are icons only; the full mode name and per-bud percentages
+are in the tooltip and the panel. Left click opens the panel, right click cycles
+the listening mode, and scrolling cycles once per gesture when enabled.
 
 `panel` is laid out like the HeyMelody device page: product render, L/R/case
 battery, listening-mode buttons, ANC level chips, remembered
@@ -74,8 +75,8 @@ The bar widget has its own settings, set per widget instance:
 
 | Setting | Type | Default | Description |
 | --- | --- | --- | --- |
-| `show_mode` | bool | `true` | Show the listening-mode short name. |
-| `show_battery` | bool | `true` | Show the lowest earbud battery. |
+| `show_mode` | bool | `true` | Show the listening-mode glyph. |
+| `show_battery` | bool | `true` | Show the lowest earbud battery as a vertical level bar. |
 | `hide_when_offline` | bool | `false` | Hide the whole widget while the earbuds are disconnected. |
 | `scroll_cycle` | bool | `true` | Cycle the listening mode on scroll. |
 

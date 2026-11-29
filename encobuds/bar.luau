@@ -2,22 +2,11 @@
 -- EncoBuds bar widget.
 --
 -- Renders the snapshot published by the service: a mode-dependent glyph plus
--- the listening mode and the lowest earbud battery. Left click opens the
--- panel, right click cycles the listening mode, and the wheel cycles once per
--- gesture when `scroll_cycle` is enabled. No Bluetooth work happens here.
-
-local MODE_SHORT_KEY = {
-  [0] = "mode.short.off",
-  [1] = "mode.short.anc",
-  [2] = "mode.short.trans",
-  [3] = "mode.short.off",
-  [4] = "mode.short.deep",
-  [5] = "mode.short.mid",
-  [6] = "mode.short.light",
-  [7] = "mode.short.smart",
-  [8] = "mode.short.trans",
-  [9] = "mode.short.trans",
-}
+-- a battery glyph for the lowest earbud. Both are icons only; the full mode
+-- name and per-bud percentages live in the tooltip and the panel. Left click
+-- opens the panel, right click cycles the listening mode, and the wheel cycles
+-- once per gesture when `scroll_cycle` is enabled. No Bluetooth work happens
+-- here.
 
 local MODE_FULL_KEY = {
   [0] = "mode.off",
@@ -77,6 +66,41 @@ local function batteryLevel(st)
   return level
 end
 
+-- Vertical battery bar: the earbuds report in 10% steps, so map each step to
+-- a fixed 2 px. That keeps every 90% -> 80% -> ... change clearly visible.
+local BATTERY_BAR_WIDTH = 3
+local BATTERY_STEP_PX = 2
+local BATTERY_STEPS = 10
+local BATTERY_BAR_HEIGHT = BATTERY_STEP_PX * BATTERY_STEPS
+
+local function batteryBar(st)
+  local level = batteryLevel(st)
+  local charging = false
+  local batt = st.battery or {}
+  for _, key in ipairs({ "left", "right", "case" }) do
+    local value = batt[key]
+    if value ~= nil and value.charging then
+      charging = true
+      break
+    end
+  end
+  if level == nil and not charging then
+    return nil
+  end
+  local color = "on_surface"
+  if charging then
+    color = "primary"
+  elseif level < 10 then
+    color = "error"
+  elseif level < 30 then
+    color = "warning"
+  end
+  local steps = charging and BATTERY_STEPS
+    or math.max(1, math.min(BATTERY_STEPS, math.floor(level / 10 + 0.5)))
+  local height = steps * BATTERY_STEP_PX
+  return height, color
+end
+
 local function batteryTooltip(st)
   local rows = {}
   local batt = st.battery or {}
@@ -125,27 +149,39 @@ local function render()
     error = "error",
   })[family] or "on_surface"
 
-  barWidget.setGlyph(glyph)
-  barWidget.setGlyphColor(color)
-
-  local parts = {}
+  local children = {}
   if online then
-    if noctalia.getConfig("show_mode") ~= false and st.mode ~= nil then
-      local key = MODE_SHORT_KEY[st.mode]
-      if key ~= nil then
-        parts[#parts + 1] = tr(key)
-      end
+    if noctalia.getConfig("show_mode") ~= false then
+      children[#children + 1] = ui.glyph({ name = glyph, size = 16, color = color })
     end
     if noctalia.getConfig("show_battery") ~= false then
-      local level = batteryLevel(st)
-      if level ~= nil then
-        parts[#parts + 1] = tostring(level) .. "%"
+      local barHeight, batteryColor = batteryBar(st)
+      if barHeight ~= nil then
+        children[#children + 1] = ui.column({
+          width = BATTERY_BAR_WIDTH,
+          height = BATTERY_BAR_HEIGHT,
+          justify = "end",
+          radius = 2,
+        }, {
+          ui.box({ width = BATTERY_BAR_WIDTH, height = barHeight, radius = 2, fill = batteryColor }),
+        })
       end
     end
+    -- Keep the widget visible and clickable when both indicators are disabled.
+    if #children == 0 then
+      children[1] = ui.glyph({ name = glyph, size = 16, color = color })
+    end
   else
-    parts[#parts + 1] = phase == "loading" and tr("bar.loading") or tr("bar.offline")
+    children[1] = ui.glyph({ name = glyph, size = 16, color = color })
+    children[2] = ui.label({
+      text = phase == "loading" and tr("bar.loading") or tr("bar.offline"),
+      fontSize = 11,
+      color = color,
+    })
   end
-  barWidget.setText(table.concat(parts, " "))
+
+  local container = barWidget.isVertical() and ui.column or ui.row
+  barWidget.render(container({ gap = 4, align = "center" }, children))
 
   if online then
     local modeKey = st.mode ~= nil and MODE_FULL_KEY[st.mode] or nil
